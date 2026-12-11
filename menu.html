@@ -234,16 +234,13 @@ body.rtl .cart-fab{right:auto;left:16px}
  ar:{add:'أضف',cart:'طلبي',title:'طلبك',empty:'لم تضف أي طبق بعد.',total:'المجموع',send:'إرسال الطلب عبر واتساب',remove:'حذف',sent:'مرحباً، أريد طلب هذه الأطباق من La Casa del Rif:',thanks:'شكراً لك',service:'نوع الطلب',dinein:'الأكل داخل المطعم',takeaway:'طلب خارجي / أخذه معك',table:'رقم الطاولة',tableHint:'مثلاً 3',tableRequired:'يرجى إدخال رقم الطاولة أو اختيار أخذه معك.'},
  en:{add:'Add',cart:'My order',title:'Your order',empty:'You have not added any dishes yet.',total:'Total',send:'Send order on WhatsApp',remove:'Remove',sent:'Hello, I would like to order from La Casa del Rif:',thanks:'Thank you',service:'Order type',dinein:'Eat in the restaurant',takeaway:'Take away',table:'Table number',tableHint:'e.g. 3',tableRequired:'Enter a table number or select Take away.'},
  de:{add:'Hinzufügen',cart:'Meine Bestellung',title:'Deine Bestellung',empty:'Du hast noch keine Gerichte hinzugefügt.',total:'Gesamt',send:'Bestellung per WhatsApp senden',remove:'Entfernen',sent:'Hallo, ich möchte bei La Casa del Rif Folgendes bestellen:',thanks:'Vielen Dank',service:'Bestellart',dinein:'Im Restaurant essen',takeaway:'Zum Mitnehmen',table:'Tischnummer',tableHint:'z. B. 3',tableRequired:'Bitte Tischnummer eingeben oder Zum Mitnehmen wählen.'}
- ar:{add:'أضف',cart:'طلبي',title:'طلبك',empty:'لم تضف أي طبق بعد.',total:'المجموع',send:'إرسال الطلب عبر واتساب',remove:'حذف',sent:'مرحباً، أريد طلب هذه الأطباق من La Casa del Rif:',thanks:'شكراً لك'},
- en:{add:'Add',cart:'My order',title:'Your order',empty:'You have not added any dishes yet.',total:'Total',send:'Send order on WhatsApp',remove:'Remove',sent:'Hello, I would like to order from La Casa del Rif:',thanks:'Thank you'},
- de:{add:'Hinzufügen',cart:'Meine Bestellung',title:'Deine Bestellung',empty:'Du hast noch keine Gerichte hinzugefügt.',total:'Gesamt',send:'Bestellung per WhatsApp senden',remove:'Entfernen',sent:'Hallo, ich möchte bei La Casa del Rif Folgendes bestellen:',thanks:'Vielen Dank'}
  };
  const $=id=>document.getElementById(id), overlay=$('cart-overlay'), lines=$('cart-lines');
+ const money=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+ const t=()=>translations[document.documentElement.lang]||translations.es;
  const service=$('service-type'),tableField=$('table-field'),tableNumber=$('table-number');
  function syncService(){const w=t();$('service-label').textContent=w.service;$('table-label').textContent=w.table;service.options[0].textContent=w.dinein;service.options[1].textContent=w.takeaway;tableNumber.placeholder=w.tableHint;tableField.hidden=service.value!=='dinein';}
  service.addEventListener('change',syncService);syncService();
- const money=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
- const t=()=>translations[document.documentElement.lang]||translations.es;
  function priceOf(item){const p=item.querySelector('.price');return p?Number((p.textContent.match(/[0-9]+(?:[.,][0-9]+)?/)||['0'])[0].replace(',','.')):0;}
  function render(){
   const w=t();let total=0,qty=0;

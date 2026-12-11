@@ -63,7 +63,25 @@ body.rtl .cart-fab{right:auto;left:16px}
  .mobile-bottom-nav .nav-order .nav-icon{font-size:27px}
  .cart-fab{display:none}
 }
-</style></head><body><header><img class="logo" src="logo.png" alt="La Casa del Rif Restaurante"><div class="languages"><button id="lang-es" class="active" onclick="changeLanguage('es')">ES</button><button id="lang-ar" onclick="changeLanguage('ar')">العربية</button><button id="lang-en" onclick="changeLanguage('en')">EN</button><button id="lang-de" onclick="changeLanguage('de')">DE</button></div></header><div class="menu-title"><h1 data-i18n="menu_title">MENÚ</h1><p data-i18n="menu_subtitle">De nuestra cocina a tu mesa, con el auténtico sabor de Marruecos.</p></div><section class="menu-search" role="search" aria-label="Buscar en la carta">
+
+/* Refined category chips and safe mobile footer */
+.category-nav{width:100%;max-width:100%;min-width:0;gap:8px;padding:8px 3px 14px;margin:0 auto 10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.category-nav a{min-width:0;max-width:142px;flex:0 0 auto;padding:9px 12px;border-radius:15px;white-space:normal;line-height:1.2}
+.category-nav a span{display:block;margin:0}
+.category-nav a span:first-child{font-size:21px;line-height:1.2;margin-bottom:4px}
+.category-nav a span:last-child{font-size:13px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.category{scroll-margin-top:12px}
+@media(max-width:700px){
+ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+ .category-nav{width:100%;padding-left:12px;padding-right:12px}
+ .category-nav a{max-width:128px;padding:8px 10px}
+ .category-nav a span:first-child{font-size:20px}
+ .category-nav a span:last-child{font-size:12px}
+ .mobile-bottom-nav{min-height:72px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr))}
+ .mobile-bottom-nav a,.mobile-bottom-nav button{font-size:10px;white-space:nowrap}
+ .mobile-bottom-nav .nav-active{padding:6px 7px}
+}
+</style></head><body><header id="top"><img class="logo" src="logo.png" alt="La Casa del Rif Restaurante"><div class="languages"><button id="lang-es" class="active" onclick="changeLanguage('es')">ES</button><button id="lang-ar" onclick="changeLanguage('ar')">العربية</button><button id="lang-en" onclick="changeLanguage('en')">EN</button><button id="lang-de" onclick="changeLanguage('de')">DE</button></div></header><div class="menu-title"><h1 data-i18n="menu_title">MENÚ</h1><p data-i18n="menu_subtitle">De nuestra cocina a tu mesa, con el auténtico sabor de Marruecos.</p></div><section class="menu-search" role="search" aria-label="Buscar en la carta">
 <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Buscar platos..." autocomplete="off" aria-label="Buscar platos en el menú"><button id="menu-search-clear" type="button" aria-label="Borrar búsqueda">✕</button></div>
 <p id="menu-search-status" aria-live="polite"></p>
 </section>
@@ -259,7 +277,19 @@ body.rtl .cart-fab{right:auto;left:16px}
  if(bottomCart)bottomCart.addEventListener('click',()=>document.getElementById('cart-open')?.click());
  const count=document.getElementById('cart-count'),bottomCount=document.getElementById('bottom-cart-count');
  if(count&&bottomCount){new MutationObserver(()=>bottomCount.textContent=count.textContent).observe(count,{childList:true,characterData:true,subtree:true});bottomCount.textContent=count.textContent;}
+
  const links=[...nav.querySelectorAll('a')];
+ function syncLabels(){
+  sections.forEach((section,i)=>{
+   const heading=section.querySelector('.category-title'),link=links[i];
+   if(!heading||!link)return;
+   const label=heading.textContent.replace(/[☀️🥗🧀🍲🍚🐟🍢🌮🍔🍽️🥪🍕🍝🍰🍮🧁🍵🥤]/gu,'').trim();
+   const text=link.querySelector('span:last-child');if(text)text.textContent=label;
+  });
+ }
+ syncLabels();
+ sections.forEach(section=>{const heading=section.querySelector('.category-title');if(heading)new MutationObserver(syncLabels).observe(heading,{childList:true,subtree:true,characterData:true});});
+
  if('IntersectionObserver' in window){
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
    if(entry.isIntersecting){const link=links.find(a=>a.hash==='#'+entry.target.id);if(link){links.forEach(a=>a.classList.toggle('active',a===link));}}

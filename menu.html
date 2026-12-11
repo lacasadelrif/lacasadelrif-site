@@ -20,6 +20,29 @@
 #menu-search-status{text-align:center;color:#777;font-size:13px;min-height:20px;padding:7px 4px 0}
 .category.search-hidden,.item.search-hidden{display:none!important}
 @media(max-width:600px){.menu-search{width:94%;margin-bottom:12px}#menu-search-input{font-size:15px}}
+
+/* WhatsApp ordering cart */
+.item{position:relative;padding-bottom:48px}
+.add-to-cart{position:absolute;right:0;bottom:7px;border:1px solid var(--gold);background:var(--green);color:#fff;border-radius:20px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer}
+body.rtl .add-to-cart{right:auto;left:0}
+.cart-fab{position:fixed;right:16px;bottom:18px;z-index:100001;border:0;border-radius:28px;background:var(--green);color:#fff;padding:13px 18px;font-weight:700;box-shadow:0 5px 22px #183b3240;cursor:pointer}
+body.rtl .cart-fab{right:auto;left:16px}
+.cart-count{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;margin-left:7px;border-radius:50%;background:var(--gold);color:#fff;font-size:12px}
+.cart-overlay{display:none;position:fixed;inset:0;z-index:100002;background:#10251f88;align-items:flex-end;justify-content:center;padding:12px}
+.cart-overlay.open{display:flex}
+.cart-panel{width:100%;max-width:560px;max-height:82dvh;overflow:auto;background:var(--cream);border:1px solid var(--line);border-radius:22px;padding:20px;color:var(--green);box-shadow:0 15px 50px #0003}
+.cart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.cart-head h2{font:bold 24px Georgia,serif;color:var(--green)}
+.cart-close{border:0;background:transparent;color:var(--green);font-size:30px;cursor:pointer}
+.cart-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.cart-row-name{font-weight:600;flex:1}
+.cart-controls{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.cart-controls button{width:29px;height:29px;border:1px solid var(--gold);border-radius:50%;background:#fff;color:var(--green);font-weight:bold;cursor:pointer}
+.cart-total{display:flex;justify-content:space-between;padding:17px 0;font-size:19px;font-weight:bold}
+.cart-empty{text-align:center;color:#777;padding:24px 8px}
+.cart-checkout{display:block;width:100%;border:0;border-radius:15px;background:#25D366;color:#fff;padding:15px;font-size:16px;font-weight:bold;cursor:pointer}
+.cart-checkout:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.add-to-cart{font-size:11px;padding:6px 11px}.cart-panel{padding:17px}.cart-row{font-size:14px}}
 </style></head><body><header><img class="logo" src="logo.png" alt="La Casa del Rif Restaurante"><div class="languages"><button id="lang-es" class="active" onclick="changeLanguage('es')">ES</button><button id="lang-ar" onclick="changeLanguage('ar')">العربية</button><button id="lang-en" onclick="changeLanguage('en')">EN</button><button id="lang-de" onclick="changeLanguage('de')">DE</button></div></header><div class="menu-title"><h1 data-i18n="menu_title">MENÚ</h1><p data-i18n="menu_subtitle">De nuestra cocina a tu mesa, con el auténtico sabor de Marruecos.</p></div><section class="menu-search" role="search" aria-label="Buscar en la carta">
 <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Buscar platos..." autocomplete="off" aria-label="Buscar platos en el menú"><button id="menu-search-clear" type="button" aria-label="Borrar búsqueda">✕</button></div>
 <p id="menu-search-status" aria-live="polite"></p>
@@ -109,6 +132,79 @@
   clear.addEventListener('click',()=>{input.value='';filterMenu();input.focus();});
   new MutationObserver(updatePlaceholder).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   updatePlaceholder();
+})();
+</script>
+
+<!-- WhatsApp order cart -->
+<button class="cart-fab" id="cart-open" type="button">🛒 <span id="cart-label">Mi pedido</span><span class="cart-count" id="cart-count">0</span></button>
+<div class="cart-overlay" id="cart-overlay" aria-hidden="true">
+ <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+  <div class="cart-head"><h2 id="cart-title">Tu pedido</h2><button class="cart-close" id="cart-close" type="button" aria-label="Cerrar">×</button></div>
+  <div id="cart-lines"><p class="cart-empty">Aún no has añadido platos.</p></div>
+  <div class="cart-total"><span id="cart-total-label">Total</span><span id="cart-total">0,00 €</span></div>
+  <button class="cart-checkout" id="cart-checkout" type="button" disabled>Enviar pedido por WhatsApp</button>
+ </section>
+</div>
+
+<!-- WhatsApp order cart logic -->
+<script>
+(function(){
+ const phone='34666290425', cart=new Map();
+ const translations={
+ es:{add:'Añadir',cart:'Mi pedido',title:'Tu pedido',empty:'Aún no has añadido platos.',total:'Total',send:'Enviar pedido por WhatsApp',remove:'Quitar',sent:'Hola, quiero hacer este pedido en La Casa del Rif:',thanks:'¡Gracias!'},
+ ar:{add:'أضف',cart:'طلبي',title:'طلبك',empty:'لم تضف أي طبق بعد.',total:'المجموع',send:'إرسال الطلب عبر واتساب',remove:'حذف',sent:'مرحباً، أريد طلب هذه الأطباق من La Casa del Rif:',thanks:'شكراً لك'},
+ en:{add:'Add',cart:'My order',title:'Your order',empty:'You have not added any dishes yet.',total:'Total',send:'Send order on WhatsApp',remove:'Remove',sent:'Hello, I would like to order from La Casa del Rif:',thanks:'Thank you'},
+ de:{add:'Hinzufügen',cart:'Meine Bestellung',title:'Deine Bestellung',empty:'Du hast noch keine Gerichte hinzugefügt.',total:'Gesamt',send:'Bestellung per WhatsApp senden',remove:'Entfernen',sent:'Hallo, ich möchte bei La Casa del Rif Folgendes bestellen:',thanks:'Vielen Dank'}
+ };
+ const $=id=>document.getElementById(id), overlay=$('cart-overlay'), lines=$('cart-lines');
+ const money=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+ const t=()=>translations[document.documentElement.lang]||translations.es;
+ function priceOf(item){const p=item.querySelector('.price');return p?Number((p.textContent.match(/[0-9]+(?:[.,][0-9]+)?/)||['0'])[0].replace(',','.')):0;}
+ function render(){
+  const w=t();let total=0,qty=0;
+  $('cart-count').textContent=0;$('cart-label').textContent=w.cart;$('cart-title').textContent=w.title;
+  $('cart-total-label').textContent=w.total;$('cart-checkout').textContent=w.send;$('cart-checkout').disabled=cart.size===0;
+  cart.forEach(x=>{total+=x.price*x.qty;qty+=x.qty;});
+  $('cart-count').textContent=qty;
+  if(!cart.size){lines.innerHTML='';const p=document.createElement('p');p.className='cart-empty';p.textContent=w.empty;lines.append(p);$('cart-total').textContent=money(0);return;}
+  lines.innerHTML='';
+  cart.forEach((entry,key)=>{
+   const row=document.createElement('div');row.className='cart-row';
+   const name=document.createElement('span');name.className='cart-row-name';name.textContent=entry.name;
+   const controls=document.createElement('div');controls.className='cart-controls';
+   const minus=document.createElement('button');minus.type='button';minus.textContent='−';minus.setAttribute('aria-label','Decrease quantity');
+   const number=document.createElement('span');number.textContent=entry.qty;
+   const plus=document.createElement('button');plus.type='button';plus.textContent='+';
+   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',w.remove);
+   minus.onclick=()=>change(key,-1);plus.onclick=()=>change(key,1);remove.onclick=()=>{cart.delete(key);render();};
+   controls.append(minus,number,plus,remove);row.append(name,controls);lines.append(row);
+  });
+  $('cart-total').textContent=money(total);
+ }
+ function change(key,delta){const x=cart.get(key);if(!x)return;x.qty+=delta;if(x.qty<1)cart.delete(key);render();}
+ document.querySelectorAll('.item').forEach((item,index)=>{
+  const button=document.createElement('button');button.type='button';button.className='add-to-cart';button.textContent=t().add;
+  button.addEventListener('click',()=>{
+   const name=item.querySelector('.item-name'),key=String(index),existing=cart.get(key);
+   if(existing){existing.qty++;existing.name=name?name.textContent.trim():existing.name;}
+   else cart.set(key,{name:name?name.textContent.trim():'Plato',price:priceOf(item),qty:1});
+   render();overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');
+  });
+  item.append(button);
+ });
+ function updateLanguage(){const w=t();document.querySelectorAll('.add-to-cart').forEach(b=>b.textContent=w.add);render();}
+ $('cart-open').onclick=()=>{render();overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');};
+ $('cart-close').onclick=()=>{overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');};
+ overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}});
+ $('cart-checkout').onclick=()=>{
+  if(!cart.size)return;
+  const w=t();let total=0;const details=[];
+  cart.forEach(x=>{const subtotal=x.price*x.qty;total+=subtotal;details.push('• '+x.name+' x '+x.qty+' = '+money(subtotal));});
+  const message=w.sent+'\n\n'+details.join('\n')+'\n\n'+w.total+': '+money(total)+'\n\n'+w.thanks;
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
+ };
+ new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ updateLanguage();
 })();
 </script>
 </body></html>

@@ -81,6 +81,25 @@ body.rtl .cart-fab{right:auto;left:16px}
  .mobile-bottom-nav a,.mobile-bottom-nav button{font-size:10px;white-space:nowrap}
  .mobile-bottom-nav .nav-active{padding:6px 7px}
 }
+
+/* Final iPhone spacing refinements */
+@media(max-width:700px){
+ header{padding-top:max(28px,env(safe-area-inset-top));padding-bottom:8px}
+ .logo{width:138px;max-width:58%;display:block;margin:0 auto}
+ .languages{margin-top:10px}
+ .category-nav{gap:7px;padding:8px 10px 13px}
+ .category-nav a{max-width:108px;padding:8px 8px;border-radius:14px}
+ .category-nav a span:first-child{font-size:19px;margin-bottom:3px}
+ .category-nav a span:last-child{font-size:11px;line-height:1.18}
+ body{padding-bottom:calc(138px + env(safe-area-inset-bottom))}
+ .mobile-bottom-nav{min-height:76px;padding:7px 4px calc(8px + env(safe-area-inset-bottom))}
+ .mobile-bottom-nav a,.mobile-bottom-nav button{font-size:10px;gap:3px}
+ .mobile-bottom-nav .nav-icon{font-size:21px}
+ .item{padding-bottom:54px}
+ .add-to-cart{bottom:8px}
+ footer{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+}
+@media(min-width:701px){.logo{width:170px}}
 </style></head><body><header id="top"><img class="logo" src="logo.png" alt="La Casa del Rif Restaurante"><div class="languages"><button id="lang-es" class="active" onclick="changeLanguage('es')">ES</button><button id="lang-ar" onclick="changeLanguage('ar')">العربية</button><button id="lang-en" onclick="changeLanguage('en')">EN</button><button id="lang-de" onclick="changeLanguage('de')">DE</button></div></header><div class="menu-title"><h1 data-i18n="menu_title">MENÚ</h1><p data-i18n="menu_subtitle">De nuestra cocina a tu mesa, con el auténtico sabor de Marruecos.</p></div><section class="menu-search" role="search" aria-label="Buscar en la carta">
 <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Buscar platos..." autocomplete="off" aria-label="Buscar platos en el menú"><button id="menu-search-clear" type="button" aria-label="Borrar búsqueda">✕</button></div>
 <p id="menu-search-status" aria-live="polite"></p>

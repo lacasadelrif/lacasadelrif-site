@@ -43,10 +43,32 @@ body.rtl .cart-fab{right:auto;left:16px}
 .cart-checkout{display:block;width:100%;border:0;border-radius:15px;background:#25D366;color:#fff;padding:15px;font-size:16px;font-weight:bold;cursor:pointer}
 .cart-checkout:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.add-to-cart{font-size:11px;padding:6px 11px}.cart-panel{padding:17px}.cart-row{font-size:14px}}
+
+/* La Casa del Rif mobile menu navigation */
+.category-nav{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 18px;margin:0 auto 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.category-nav::-webkit-scrollbar{display:none}
+.category-nav a{flex:0 0 auto;min-width:102px;text-align:center;text-decoration:none;color:var(--green);background:#fffaf0;border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;font-weight:700;box-shadow:0 3px 10px #183b3210;scroll-snap-align:start}
+.category-nav a span{display:block;font-size:25px;line-height:1.25;margin-bottom:3px}
+.category-nav a.active{background:var(--green);color:#fff;border-color:var(--green)}
+.category{scroll-margin-top:16px}
+.mobile-bottom-nav{display:none}
+@media(max-width:700px){
+ body{padding-bottom:84px}
+ .category-nav{margin-bottom:2px}
+ .mobile-bottom-nav{position:fixed;z-index:100000;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;min-height:74px;padding:8px 5px max(8px,env(safe-area-inset-bottom));background:var(--green);border-top:2px solid var(--gold);box-shadow:0 -5px 20px #183b3220}
+ .mobile-bottom-nav a,.mobile-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;border:0;background:transparent;color:#fff;text-decoration:none;font:600 11px Arial,sans-serif}
+ .mobile-bottom-nav .nav-icon{font-size:23px;line-height:1.15}
+ .mobile-bottom-nav .nav-active{color:#183b32;background:#e8c77d;border-radius:15px;padding:6px 9px}
+ .mobile-bottom-nav .nav-order{position:relative;transform:translateY(-9px);background:#b68a35;border:3px solid #f7e4b6;border-radius:50%;width:62px;height:62px;box-shadow:0 3px 12px #0003}
+ .mobile-bottom-nav .nav-order .nav-icon{font-size:27px}
+ .cart-fab{display:none}
+}
 </style></head><body><header><img class="logo" src="logo.png" alt="La Casa del Rif Restaurante"><div class="languages"><button id="lang-es" class="active" onclick="changeLanguage('es')">ES</button><button id="lang-ar" onclick="changeLanguage('ar')">العربية</button><button id="lang-en" onclick="changeLanguage('en')">EN</button><button id="lang-de" onclick="changeLanguage('de')">DE</button></div></header><div class="menu-title"><h1 data-i18n="menu_title">MENÚ</h1><p data-i18n="menu_subtitle">De nuestra cocina a tu mesa, con el auténtico sabor de Marruecos.</p></div><section class="menu-search" role="search" aria-label="Buscar en la carta">
 <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Buscar platos..." autocomplete="off" aria-label="Buscar platos en el menú"><button id="menu-search-clear" type="button" aria-label="Borrar búsqueda">✕</button></div>
 <p id="menu-search-status" aria-live="polite"></p>
 </section>
+
+<nav class="category-nav" id="category-nav" aria-label="Secciones del menú"></nav>
 <main class="container"><section class="category"><h2 class="category-title">☀️ <span data-i18n="breakfast">DESAYUNOS</span></h2><div class="item"><img class="item-image" src="logo.png" alt="Desayuno Español" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_0">Desayuno Español</span><span class="price">8,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Desayuno Catalán" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_1">Desayuno Catalán</span><span class="price">9,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Desayuno Marroquí" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_2">Desayuno Marroquí</span><span class="price">7,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Desayuno Amsterdam" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_3">Desayuno Amsterdam</span><span class="price">9,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Desayuno Inglés" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_4">Desayuno Inglés</span><span class="price">9,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Desayuno de Fez – Khlii" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_5">Desayuno de Fez – Khlii</span><span class="price">9,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Desayuno Chamali Rif" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_6">Desayuno Chamali Rif</span><span class="price">8,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Tortillas Francés" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_7">Tortillas Francés</span><span class="price">8,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Cazuela Deluxe" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_8">Cazuela Deluxe</span><span class="price">11,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Rghifa Especial" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_9">Rghifa Especial</span><span class="price">5,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Avena con Leche, Fruta, Frutos Secos y Miel" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_10">Avena con Leche, Fruta, Frutos Secos y Miel</span><span class="price">6,00 €</span></div></section>
 <section class="category"><h2 class="category-title">🥗 <span data-i18n="starters">ENTRANTES ÁRABES Y ENSALADAS</span></h2><div class="item"><img class="item-image" src="logo.png" alt="Harira Marroquí" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_11">Harira Marroquí</span><span class="price">4,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Sopa de Marisco" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_12">Sopa de Marisco</span><span class="price">5,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Falafel" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_13">Falafel</span><span class="price">6,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Hummus" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_14">Hummus</span><span class="price">5,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Zaalouk" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_15">Zaalouk</span><span class="price">5,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Pastela de Pollo" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_17">Pastela de Pollo</span><span class="price">5,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Pastela de Pescado" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_18">Pastela de Pescado</span><span class="price">6,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Briouates con Salsa" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_19">Briouates con Salsa</span><span class="price">6,50 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Saffa Marroquí" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_20">Saffa Marroquí</span><span class="price">6,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Ensalada de Salmón" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_21">Ensalada de Salmón</span><span class="price">6,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Ensalada de Arroz" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_22">Ensalada de Arroz</span><span class="price">5,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Ensalada Marroquí" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_23">Ensalada Marroquí</span><span class="price">4,00 €</span></div></section>
 <section class="category"><h2 class="category-title">🧀 <span data-i18n="nachos">NACHOS</span></h2><div class="item"><img class="item-image" src="logo.png" alt="Nachos con Guacamole" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_27">Nachos con Guacamole</span><span class="price">7,00 €</span></div><div class="item"><img class="item-image" src="logo.png" alt="Nachos con Carne Picada y Salsa de Queso" loading="lazy" onerror="this.style.display='none'"><span class="item-name" data-i18n="item_28">Nachos con Carne Picada y Salsa de Queso</span><span class="price">9,00 €</span></div></section>
@@ -135,7 +157,15 @@ body.rtl .cart-fab{right:auto;left:16px}
 })();
 </script>
 
-<!-- WhatsApp order cart -->
+
+<nav class="mobile-bottom-nav" aria-label="Navegación principal">
+ <a href="index.html"><span class="nav-icon">⌂</span><span>Inicio</span></a>
+ <a href="#top" class="nav-active"><span class="nav-icon">♜</span><span>Menú</span></a>
+ <button type="button" id="bottom-cart"><span class="nav-icon">🛒</span><span>Pedido <b id="bottom-cart-count">0</b></span></button>
+ <a href="#contacto"><span class="nav-icon">⌖</span><span>Ubicación</span></a>
+ <a href="https://wa.me/34666290425" target="_blank" rel="noopener"><span class="nav-icon">☎</span><span>Contacto</span></a>
+</nav>
+\n<!-- WhatsApp order cart -->
 <button class="cart-fab" id="cart-open" type="button">🛒 <span id="cart-label">Mi pedido</span><span class="cart-count" id="cart-count">0</span></button>
 <div class="cart-overlay" id="cart-overlay" aria-hidden="true">
  <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
@@ -205,6 +235,37 @@ body.rtl .cart-fab{right:auto;left:16px}
  };
  new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  updateLanguage();
+})();
+</script>
+
+<script>
+(function(){
+ const nav=document.getElementById('category-nav');
+ const sections=[...document.querySelectorAll('main .category')];
+ if(!nav||!sections.length)return;
+ const icons=['☕','🥗','🧀','🍲','🍚','🐟','🍢','🌮','🍔','🍽️','🥪','🍕','🍝','🍰','🍮','🧁','🍵','🥤'];
+ sections.forEach((section,i)=>{
+  const heading=section.querySelector('.category-title');
+  if(!heading)return;
+  if(!section.id)section.id='menu-section-'+i;
+  const label=heading.textContent.replace(/[☀️🥗🧀🍲🍚🐟🍢🌮🍔🍽️🥪🍕🍝🍰🍮🧁🍵🥤]/gu,'').trim();
+  const link=document.createElement('a');link.href='#'+section.id;
+  const icon=document.createElement('span');icon.textContent=icons[i%icons.length];
+  const text=document.createElement('span');text.textContent=label;
+  link.append(icon,text);link.addEventListener('click',()=>{nav.querySelectorAll('a').forEach(a=>a.classList.remove('active'));link.classList.add('active');});
+  nav.append(link);
+ });
+ const bottomCart=document.getElementById('bottom-cart');
+ if(bottomCart)bottomCart.addEventListener('click',()=>document.getElementById('cart-open')?.click());
+ const count=document.getElementById('cart-count'),bottomCount=document.getElementById('bottom-cart-count');
+ if(count&&bottomCount){new MutationObserver(()=>bottomCount.textContent=count.textContent).observe(count,{childList:true,characterData:true,subtree:true});bottomCount.textContent=count.textContent;}
+ const links=[...nav.querySelectorAll('a')];
+ if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){const link=links.find(a=>a.hash==='#'+entry.target.id);if(link){links.forEach(a=>a.classList.toggle('active',a===link));}}
+  }),{rootMargin:'-20% 0px -65% 0px'});
+  sections.forEach(section=>observer.observe(section));
+ }
 })();
 </script>
 </body></html>

@@ -100,6 +100,12 @@ body.rtl .cart-fab{right:auto;left:16px}
  footer{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 }
 @media(min-width:701px){.logo{width:170px}}
+
+.order-service{display:grid;gap:8px;margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:14px;background:#fffaf0}
+.order-service label{font-weight:700;font-size:14px;color:var(--green)}
+.order-service select,.order-service input{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--green);font:15px Arial,sans-serif}
+#table-field{display:grid;gap:6px}
+#table-field[hidden]{display:none}
 </style></head><body><header id="top"><img class="logo" src="logo.png" alt="La Casa del Rif Restaurante"><div class="languages"><button id="lang-es" class="active" onclick="changeLanguage('es')">ES</button><button id="lang-ar" onclick="changeLanguage('ar')">العربية</button><button id="lang-en" onclick="changeLanguage('en')">EN</button><button id="lang-de" onclick="changeLanguage('de')">DE</button></div></header><div class="menu-title"><h1 data-i18n="menu_title">MENÚ</h1><p data-i18n="menu_subtitle">De nuestra cocina a tu mesa, con el auténtico sabor de Marruecos.</p></div><section class="menu-search" role="search" aria-label="Buscar en la carta">
 <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Buscar platos..." autocomplete="off" aria-label="Buscar platos en el menú"><button id="menu-search-clear" type="button" aria-label="Borrar búsqueda">✕</button></div>
 <p id="menu-search-status" aria-live="polite"></p>
@@ -209,6 +215,11 @@ body.rtl .cart-fab{right:auto;left:16px}
  <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
   <div class="cart-head"><h2 id="cart-title">Tu pedido</h2><button class="cart-close" id="cart-close" type="button" aria-label="Cerrar">×</button></div>
   <div id="cart-lines"><p class="cart-empty">Aún no has añadido platos.</p></div>
+  <div class="order-service">
+   <label id="service-label" for="service-type">Tipo de pedido</label>
+   <select id="service-type"><option value="dinein">Comer en el restaurante</option><option value="takeaway">Para llevar</option></select>
+   <div id="table-field"><label id="table-label" for="table-number">Número de mesa</label><input id="table-number" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej. 3"></div>
+  </div>
   <div class="cart-total"><span id="cart-total-label">Total</span><span id="cart-total">0,00 €</span></div>
   <button class="cart-checkout" id="cart-checkout" type="button" disabled>Enviar pedido por WhatsApp</button>
  </section>
@@ -219,12 +230,18 @@ body.rtl .cart-fab{right:auto;left:16px}
 (function(){
  const phone='34666290425', cart=new Map();
  const translations={
- es:{add:'Añadir',cart:'Mi pedido',title:'Tu pedido',empty:'Aún no has añadido platos.',total:'Total',send:'Enviar pedido por WhatsApp',remove:'Quitar',sent:'Hola, quiero hacer este pedido en La Casa del Rif:',thanks:'¡Gracias!'},
+ es:{add:'Añadir',cart:'Mi pedido',title:'Tu pedido',empty:'Aún no has añadido platos.',total:'Total',send:'Enviar pedido por WhatsApp',remove:'Quitar',sent:'Hola, quiero hacer este pedido en La Casa del Rif:',thanks:'¡Gracias!',service:'Tipo de pedido',dinein:'Comer en el restaurante',takeaway:'Para llevar',table:'Número de mesa',tableHint:'Ej. 3',tableRequired:'Indica el número de mesa o selecciona Para llevar.'},
+ ar:{add:'أضف',cart:'طلبي',title:'طلبك',empty:'لم تضف أي طبق بعد.',total:'المجموع',send:'إرسال الطلب عبر واتساب',remove:'حذف',sent:'مرحباً، أريد طلب هذه الأطباق من La Casa del Rif:',thanks:'شكراً لك',service:'نوع الطلب',dinein:'الأكل داخل المطعم',takeaway:'طلب خارجي / أخذه معك',table:'رقم الطاولة',tableHint:'مثلاً 3',tableRequired:'يرجى إدخال رقم الطاولة أو اختيار أخذه معك.'},
+ en:{add:'Add',cart:'My order',title:'Your order',empty:'You have not added any dishes yet.',total:'Total',send:'Send order on WhatsApp',remove:'Remove',sent:'Hello, I would like to order from La Casa del Rif:',thanks:'Thank you',service:'Order type',dinein:'Eat in the restaurant',takeaway:'Take away',table:'Table number',tableHint:'e.g. 3',tableRequired:'Enter a table number or select Take away.'},
+ de:{add:'Hinzufügen',cart:'Meine Bestellung',title:'Deine Bestellung',empty:'Du hast noch keine Gerichte hinzugefügt.',total:'Gesamt',send:'Bestellung per WhatsApp senden',remove:'Entfernen',sent:'Hallo, ich möchte bei La Casa del Rif Folgendes bestellen:',thanks:'Vielen Dank',service:'Bestellart',dinein:'Im Restaurant essen',takeaway:'Zum Mitnehmen',table:'Tischnummer',tableHint:'z. B. 3',tableRequired:'Bitte Tischnummer eingeben oder Zum Mitnehmen wählen.'}
  ar:{add:'أضف',cart:'طلبي',title:'طلبك',empty:'لم تضف أي طبق بعد.',total:'المجموع',send:'إرسال الطلب عبر واتساب',remove:'حذف',sent:'مرحباً، أريد طلب هذه الأطباق من La Casa del Rif:',thanks:'شكراً لك'},
  en:{add:'Add',cart:'My order',title:'Your order',empty:'You have not added any dishes yet.',total:'Total',send:'Send order on WhatsApp',remove:'Remove',sent:'Hello, I would like to order from La Casa del Rif:',thanks:'Thank you'},
  de:{add:'Hinzufügen',cart:'Meine Bestellung',title:'Deine Bestellung',empty:'Du hast noch keine Gerichte hinzugefügt.',total:'Gesamt',send:'Bestellung per WhatsApp senden',remove:'Entfernen',sent:'Hallo, ich möchte bei La Casa del Rif Folgendes bestellen:',thanks:'Vielen Dank'}
  };
  const $=id=>document.getElementById(id), overlay=$('cart-overlay'), lines=$('cart-lines');
+ const service=$('service-type'),tableField=$('table-field'),tableNumber=$('table-number');
+ function syncService(){const w=t();$('service-label').textContent=w.service;$('table-label').textContent=w.table;service.options[0].textContent=w.dinein;service.options[1].textContent=w.takeaway;tableNumber.placeholder=w.tableHint;tableField.hidden=service.value!=='dinein';}
+ service.addEventListener('change',syncService);syncService();
  const money=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
  const t=()=>translations[document.documentElement.lang]||translations.es;
  function priceOf(item){const p=item.querySelector('.price');return p?Number((p.textContent.match(/[0-9]+(?:[.,][0-9]+)?/)||['0'])[0].replace(',','.')):0;}
@@ -260,15 +277,19 @@ body.rtl .cart-fab{right:auto;left:16px}
   });
   item.append(button);
  });
- function updateLanguage(){const w=t();document.querySelectorAll('.add-to-cart').forEach(b=>b.textContent=w.add);render();}
+ function updateLanguage(){const w=t();document.querySelectorAll('.add-to-cart').forEach(b=>b.textContent=w.add);syncService();render();}
  $('cart-open').onclick=()=>{render();overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');};
  $('cart-close').onclick=()=>{overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');};
  overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');}});
  $('cart-checkout').onclick=()=>{
   if(!cart.size)return;
-  const w=t();let total=0;const details=[];
+  const w=t();
+  const table=tableNumber.value.trim();
+  if(service.value==='dinein'&&(!table||Number(table)<1||!Number.isInteger(Number(table)))){alert(w.tableRequired);tableNumber.focus();return;}
+  let total=0;const details=[];
   cart.forEach(x=>{const subtotal=x.price*x.qty;total+=subtotal;details.push('• '+x.name+' x '+x.qty+' = '+money(subtotal));});
-  const message=w.sent+'\n\n'+details.join('\n')+'\n\n'+w.total+': '+money(total)+'\n\n'+w.thanks;
+  const serviceLine=service.value==='takeaway'?w.takeaway:w.dinein+' — '+w.table+': '+table;
+  const message=w.sent+'\n\n'+serviceLine+'\n\n'+details.join('\n')+'\n\n'+w.total+': '+money(total)+'\n\n'+w.thanks;
   window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
  };
  new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

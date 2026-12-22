@@ -1,13 +1,25 @@
--- La Casa del Rif staff app: initial database schema
--- Run this file in Supabase SQL Editor. Never put service-role keys or PINs here.
+-- La Casa del Rif staff app — complete, re-runnable initial setup
+-- Safe to run again if some objects already exist from an earlier partial attempt.
+-- Run in Supabase SQL Editor as project owner.
 
 create extension if not exists pgcrypto;
 
-create type public.staff_role as enum ('manager', 'waiter', 'kitchen');
-create type public.order_status as enum ('new', 'preparing', 'ready', 'served', 'cancelled');
-create type public.order_type as enum ('dine_in', 'takeaway');
+do $$ begin
+  create type public.staff_role as enum ('manager', 'waiter', 'kitchen');
+exception when duplicate_object then null;
+end $$;
 
-create table public.staff_profiles (
+do $$ begin
+  create type public.order_status as enum ('new', 'preparing', 'ready', 'served', 'cancelled');
+exception when duplicate_object then null;
+end $$;
+
+do $$ begin
+  create type public.order_type as enum ('dine_in', 'takeaway');
+exception when duplicate_object then null;
+end $$;
+
+create table if not exists public.staff_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null,
   role public.staff_role not null,
@@ -15,13 +27,13 @@ create table public.staff_profiles (
   created_at timestamptz not null default now()
 );
 
-create table public.restaurant_tables (
+create table if not exists public.restaurant_tables (
   id bigint generated always as identity primary key,
   table_number integer not null unique check (table_number > 0),
   active boolean not null default true
 );
 
-create table public.orders (
+create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   order_number bigint generated always as identity unique,
   order_type public.order_type not null default 'dine_in',
@@ -42,7 +54,7 @@ create table public.orders (
   constraint dine_in_requires_table check (order_type <> 'dine_in' or table_number is not null)
 );
 
-create table public.order_items (
+create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders(id) on delete cascade,
   item_name text not null,
@@ -52,7 +64,7 @@ create table public.order_items (
   created_at timestamptz not null default now()
 );
 
-create table public.order_events (
+create table if not exists public.order_events (
   id bigint generated always as identity primary key,
   order_id uuid not null references public.orders(id) on delete cascade,
   actor_id uuid references public.staff_profiles(user_id),
@@ -63,10 +75,10 @@ create table public.order_events (
   created_at timestamptz not null default now()
 );
 
-create index orders_status_created_idx on public.orders(status, created_at);
-create index orders_created_by_idx on public.orders(created_by, created_at desc);
-create index order_items_order_id_idx on public.order_items(order_id);
-create index order_events_order_id_created_idx on public.order_events(order_id, created_at);
+create index if not exists orders_status_created_idx on public.orders(status, created_at);
+create index if not exists orders_created_by_idx on public.orders(created_by, created_at desc);
+create index if not exists order_items_order_id_idx on public.order_items(order_id);
+create index if not exists order_events_order_id_created_idx on public.order_events(order_id, created_at);
 
 create or replace function public.current_staff_role()
 returns public.staff_role
@@ -75,8 +87,9 @@ stable
 security definer
 set search_path = ''
 as $$
-  select role from public.staff_profiles
-  where user_id = (select auth.uid()) and active = true
+  select sp.role
+  from public.staff_profiles sp
+  where sp.user_id = (select auth.uid()) and sp.active = true
   limit 1
 $$;
 
@@ -91,6 +104,7 @@ begin
 end;
 $$;
 
+drop trigger if exists orders_set_updated_at on public.orders;
 create trigger orders_set_updated_at
 before update on public.orders
 for each row execute function public.set_updated_at();
@@ -128,10 +142,16 @@ begin
     values (new.id, (select auth.uid()), 'completed', jsonb_build_object('employee_id', new.completed_by));
   end if;
 
+  if new.served_by is distinct from old.served_by and new.served_by is not null then
+    insert into public.order_events(order_id, actor_id, event_type, details)
+    values (new.id, (select auth.uid()), 'served', jsonb_build_object('employee_id', new.served_by));
+  end if;
+
   return new;
 end;
 $$;
 
+drop trigger if exists orders_log_activity on public.orders;
 create trigger orders_log_activity
 after insert or update on public.orders
 for each row execute function public.log_order_activity();
@@ -142,12 +162,25 @@ alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.order_events enable row level security;
 
--- A staff member can read their own profile; managers can read all staff.
+-- Rebuild policies by name so this script can safely be re-run.
+drop policy if exists "staff read own or manager reads all" on public.staff_profiles;
+drop policy if exists "manager manages staff profiles" on public.staff_profiles;
+drop policy if exists "staff read active tables" on public.restaurant_tables;
+drop policy if exists "manager manages tables" on public.restaurant_tables;
+drop policy if exists "staff read orders" on public.orders;
+drop policy if exists "waiter or manager creates orders" on public.orders;
+drop policy if exists "kitchen or manager updates orders" on public.orders;
+drop policy if exists "waiter or manager marks served" on public.orders;
+drop policy if exists "staff read order items" on public.order_items;
+drop policy if exists "waiter or manager adds order items" on public.order_items;
+drop policy if exists "waiter or manager updates order items" on public.order_items;
+drop policy if exists "manager deletes order items" on public.order_items;
+drop policy if exists "staff reads order events" on public.order_events;
+
 create policy "staff read own or manager reads all"
 on public.staff_profiles for select to authenticated
 using (user_id = (select auth.uid()) or (select public.current_staff_role()) = 'manager');
 
--- Managers manage profiles. Profile creation should follow Auth user provisioning.
 create policy "manager manages staff profiles"
 on public.staff_profiles for all to authenticated
 using ((select public.current_staff_role()) = 'manager')
@@ -162,12 +195,10 @@ on public.restaurant_tables for all to authenticated
 using ((select public.current_staff_role()) = 'manager')
 with check ((select public.current_staff_role()) = 'manager');
 
--- All active staff can see the live order board.
 create policy "staff read orders"
 on public.orders for select to authenticated
 using ((select public.current_staff_role()) is not null);
 
--- Waiters and managers create orders.
 create policy "waiter or manager creates orders"
 on public.orders for insert to authenticated
 with check (
@@ -175,18 +206,6 @@ with check (
   and (select public.current_staff_role()) in ('waiter', 'manager')
 );
 
--- Kitchen and managers update workflow fields; waiters can mark served.
-create policy "kitchen or manager updates orders"
-on public.orders for update to authenticated
-using ((select public.current_staff_role()) in ('kitchen', 'manager'))
-with check ((select public.current_staff_role()) in ('kitchen', 'manager'));
-
-create policy "waiter or manager marks served"
-on public.orders for update to authenticated
-using ((select public.current_staff_role()) in ('waiter', 'manager'))
-with check ((select public.current_staff_role()) in ('waiter', 'manager'));
-
--- Order item reads follow access to the shared order board.
 create policy "staff read order items"
 on public.order_items for select to authenticated
 using (exists (
@@ -214,26 +233,87 @@ create policy "staff reads order events"
 on public.order_events for select to authenticated
 using ((select public.current_staff_role()) is not null);
 
--- Events are written only by trusted database triggers.
--- Do not create client INSERT/UPDATE/DELETE policies for order_events.
+-- Explicit grants; RLS policies remain the actual row-level gate.
+grant usage on schema public to authenticated;
+grant select on public.staff_profiles, public.restaurant_tables, public.orders, public.order_items, public.order_events to authenticated;
+grant insert on public.orders, public.order_items to authenticated;
+grant update on public.order_items to authenticated;
+grant delete on public.order_items to authenticated;
 
--- Realtime: publish order and item changes to connected staff clients.
-do $$
+create or replace function public.transition_order(p_order_id uuid, p_action text)
+returns public.orders
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_role public.staff_role;
+  v_order public.orders;
+  v_uid uuid := (select auth.uid());
 begin
+  select sp.role into v_role
+  from public.staff_profiles sp
+  where sp.user_id = v_uid and sp.active = true;
+
+  if v_role is null then
+    raise exception 'Active staff account required';
+  end if;
+
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then raise exception 'Order not found'; end if;
+
+  if p_action = 'accept' then
+    if v_role not in ('kitchen','manager') then raise exception 'Not allowed'; end if;
+    if v_order.status <> 'new' then raise exception 'Order is not new'; end if;
+    update public.orders set accepted_by=v_uid, accepted_at=now()
+      where id=p_order_id returning * into v_order;
+  elsif p_action = 'start' then
+    if v_role not in ('kitchen','manager') then raise exception 'Not allowed'; end if;
+    if v_order.status not in ('new','preparing') then raise exception 'Order cannot be started'; end if;
+    update public.orders
+      set status='preparing',
+          accepted_by=coalesce(accepted_by,v_uid),
+          accepted_at=coalesce(accepted_at,now()),
+          prepared_by=v_uid,
+          preparation_started_at=coalesce(preparation_started_at,now())
+      where id=p_order_id returning * into v_order;
+  elsif p_action = 'ready' then
+    if v_role not in ('kitchen','manager') then raise exception 'Not allowed'; end if;
+    if v_order.status <> 'preparing' then raise exception 'Order is not being prepared'; end if;
+    update public.orders set status='ready', completed_by=v_uid, ready_at=now()
+      where id=p_order_id returning * into v_order;
+  elsif p_action = 'served' then
+    if v_role not in ('waiter','manager') then raise exception 'Not allowed'; end if;
+    if v_order.status <> 'ready' then raise exception 'Order is not ready'; end if;
+    update public.orders set status='served', served_by=v_uid, served_at=now()
+      where id=p_order_id returning * into v_order;
+  elsif p_action = 'cancel' then
+    if v_role <> 'manager' then raise exception 'Manager only'; end if;
+    if v_order.status in ('served','cancelled') then raise exception 'Order cannot be cancelled'; end if;
+    update public.orders set status='cancelled' where id=p_order_id returning * into v_order;
+  else
+    raise exception 'Unknown action';
+  end if;
+
+  return v_order;
+end;
+$$;
+
+revoke all on function public.transition_order(uuid,text) from public;
+grant execute on function public.transition_order(uuid,text) to authenticated;
+
+-- Add tables to Realtime publication only if they are not already present.
+do $$ begin
   alter publication supabase_realtime add table public.orders;
 exception when duplicate_object then null;
 end $$;
-
-do $$
-begin
+do $$ begin
   alter publication supabase_realtime add table public.order_items;
 exception when duplicate_object then null;
 end $$;
-
-do $$
-begin
+do $$ begin
   alter publication supabase_realtime add table public.order_events;
 exception when duplicate_object then null;
 end $$;
 
--- Starter table rows can be inserted by the manager after the first account is provisioned.
+-- Done. Create Auth users first, then insert their matching staff_profiles rows.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#183b32">
+  <title>دخول الموظفين | La Casa del Rif</title>
+  <style>
+    :root{--green:#183b32;--gold:#a67835;--cream:#f7f3ea;--ink:#24352f;--muted:#78857e;--line:#e4e9e3}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:var(--green);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
+    .card{width:min(440px,100%);background:#fff;border-radius:26px;padding:30px 26px;box-shadow:0 24px 70px #0003}
+    .mark{width:64px;height:64px;margin:0 auto 18px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;background:var(--green);color:#e4c78d;font-size:32px}
+    h1{text-align:center;color:var(--green);font-size:27px;margin:0}
+    .sub{text-align:center;color:var(--muted);margin:10px 0 28px;line-height:1.8}
+    label{display:block;font-size:14px;color:#52645b;margin:16px 0 8px}
+    select,input{width:100%;height:58px;border:1px solid var(--line);border-radius:13px;background:#fff;padding:0 15px;font:inherit;color:var(--ink);outline:none}
+    input{text-align:center;letter-spacing:12px;font-size:25px}
+    select:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #a678351c}
+    button{width:100%;height:58px;margin-top:20px;border:0;border-radius:13px;background:var(--green);color:#fff;font:inherit;font-weight:700;font-size:18px}
+    .note{margin-top:20px;padding:13px;border-radius:12px;background:#f4f6f2;color:#69776f;font-size:12px;line-height:1.9}
+    .error{min-height:22px;color:#b64b42;font-size:13px;margin-top:10px}
+    footer{text-align:center;color:#d9e3dd;font-size:12px;margin-top:20px}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-labelledby="title">
+      <div class="mark" aria-hidden="true">ⵣ</div>
+      <h1 id="title">La Casa del Rif</h1>
+      <p class="sub">نظام إدارة المطعم<br>سجّل الدخول باستعمال حسابك ورمز PIN.</p>
+      <form id="loginForm">
+        <label for="employee">الموظف</label>
+        <select id="employee" required>
+          <option value="">اختر حسابك</option>
+          <option value="manager">المدير</option>
+          <option value="maryam">مريم · نادلة</option>
+          <option value="yassine">ياسين · كوزينيرو</option>
+          <option value="bilal">بلال · كوزينيرو</option>
+          <option value="hakim">حكيم · مساعد</option>
+          <option value="hicham">هشام · مساعد</option>
+        </select>
+        <label for="pin">رمز PIN المكوّن من 4 أرقام</label>
+        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" placeholder="••••" required>
+        <button type="submit">دخول</button>
+        <div class="error" id="message" role="status" aria-live="polite"></div>
+      </form>
+      <div class="note">هذه بوابة الموظفين الأولية. تسجيل الدخول الحقيقي لن يُفعّل حتى ربط قاعدة البيانات وإعداد رموز PIN بشكل آمن. لا توجد رموز تجريبية أو كلمات سر مخزنة في هذا الملف.</div>
+    </section>
+    <footer>La Casa del Rif · بوابة الموظفين</footer>
+  </main>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function(event){
+      event.preventDefault();
+      const employee=document.getElementById('employee').value;
+      const pin=document.getElementById('pin').value;
+      const message=document.getElementById('message');
+      if(!employee || !/^\\d{4}$/.test(pin)){
+        message.textContent='اختَر حسابك وأدخل PIN صحيحاً من 4 أرقام.';
+        return;
+      }
+      message.textContent='واجهة الدخول جاهزة. يلزم ربط خدمة المصادقة الآمنة قبل تفعيل الحسابات.';
+    });
+  </script>
+</body>
+</html>

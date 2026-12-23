@@ -15,7 +15,7 @@ label{display:block;font-size:14px;margin:14px 0 7px}input{width:100%;height:50p
 button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;font-weight:650;padding:13px 17px;cursor:pointer}button.secondary{background:#edf1ed;color:var(--g)}button.gold{background:var(--gold)}button:disabled{opacity:.55;cursor:wait}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.msg{min-height:22px;color:var(--red);font-size:13px;margin-top:10px}.hidden{display:none!important}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.tag{display:inline-block;padding:5px 10px;border-radius:30px;background:#edf2ed;color:var(--g);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.order h3{margin:0;color:var(--g);font-size:17px}.batch{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.batchline{display:flex;justify-content:space-between;gap:10px;align-items:center}.empty{text-align:center;padding:35px;color:var(--muted)}.invoiceBox{border-top:2px solid var(--line);margin-top:16px;padding-top:14px}.invoiceTotal{font-size:20px;font-weight:750;color:var(--g)}.print-header{display:none}.print-header h2{font-size:22px;margin:0 0 5px}.print-header p{margin:3px 0;font-size:12px;color:#444}.print-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #bbb;padding:8px 0;margin:8px 0 12px}@media print{.print-header{display:block!important}}.receipt{border:1px dashed var(--line);padding:12px;border-radius:12px;margin-top:12px}@media print{
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.order h3{margin:0;color:var(--g);font-size:17px}.batch{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.batchline{display:flex;justify-content:space-between;gap:10px;align-items:center}.empty{text-align:center;padding:35px;color:var(--muted)}.invoiceBox{border-top:2px solid var(--line);margin-top:16px;padding-top:14px}.invoiceTotal{font-size:20px;font-weight:750;color:var(--g)}.print-header{display:none}.print-header h2{font-size:22px;margin:0 0 5px}.print-header p{margin:3px 0;font-size:12px;color:#444}.print-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #bbb;padding:8px 0;margin:8px 0 12px}@media print{.print-header{display:block!important}}.receipt{border:1px dashed var(--line);padding:12px;border-radius:12px;margin-top:12px}.print-line-items{display:none!important}@media print{
   @page{size:A4;margin:12mm}
   html,body{background:#fff!important;margin:0!important;padding:0!important}
   body.print-one *{visibility:hidden!important}
@@ -98,6 +98,13 @@ html[dir="rtl"] body{text-align:right}
  "أدخل رقم طاولة صحيحاً.":"Introduce un número de mesa válido.","جارٍ إنشاء الطلب…":"Creando el pedido…",
  "تم إنشاء فاتورة جديدة رقم #":"Se ha creado una factura nueva n.º #","تمت إضافة الطلبية إلى الفاتورة المفتوحة رقم #":"El pedido se ha añadido a la factura abierta n.º #",
  "كدفعة جديدة رقم ":" como nueva tanda n.º ","الفواتير المفتوحة":"Facturas abiertas","الفواتير المغلقة / الأرشيف":"Facturas cerradas / Archivo",
+ "الفاتورة: ":"Factura: ","حالة الطلب: ":"Estado del pedido: ","الطلب: ":"Pedido: ",
+ "تم التقديم":"Servido","تم الخلاص وإغلاق الفاتورة":"Pagada y factura cerrada",
+ "نقداً — ":"Efectivo — ","بطاقة — ":"Tarjeta — ","مختلط":"Mixto",
+ "المجموع: ":"Total: ","المؤدى: ":"Pagado: ","الباقي: ":"Pendiente: ",
+ "الدفعة ":"Tanda ","إغلاق الفاتورة":"Cerrar factura",
+ "تم أداء المبلغ كاملاً":"Importe pagado por completo",
+ "طباعة الفاتورة":"Imprimir factura",
  "البحث في الأرشيف":"Buscar en el archivo","رقم الفاتورة":"Número de factura","من تاريخ":"Desde","إلى تاريخ":"Hasta",
  "مثال: 125":"Ejemplo: 125","بحث":"Buscar","مسح البحث":"Borrar búsqueda",
  "يمكنك فتح أي فاتورة مغلقة وإعادة طباعتها من زر «طباعة الفاتورة» داخلها.":"Puedes abrir cualquier factura cerrada y volver a imprimirla con el botón «Imprimir factura».",

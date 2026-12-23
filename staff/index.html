@@ -137,7 +137,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
      const dueLine=document.createElement("p");dueLine.className="invoiceTotal";dueLine.textContent="الباقي: "+remaining.toFixed(2)+" €";invoice.append(dueLine);
      invoicePayments.forEach(p=>{const line=document.createElement("p");line.className="muted";line.textContent=(p.payment_method==="cash"?"نقداً":"بطاقة")+" — "+Number(p.amount).toFixed(2)+" €";invoice.append(line)});
      const allBatchesServed=(batches||[]).filter(b=>b.order_id===o.id).length>0&&(batches||[]).filter(b=>b.order_id===o.id).every(b=>b.status==="served"||b.status==="cancelled");
-     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){
+     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")&&remaining>0){
        const pay=document.createElement("div");pay.className="receipt";
        const methodLabel=document.createElement("label");methodLabel.textContent="طريقة الأداء";pay.append(methodLabel);
        const method=document.createElement("select");method.innerHTML='<option value="cash">نقداً</option><option value="card">بطاقة</option><option value="mixed">مختلط (نقداً + بطاقة)</option>';pay.append(method);
@@ -164,6 +164,8 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
          closeBtn.onclick=async()=>{closeBtn.disabled=true;try{const {error}=await client.rpc("close_invoice",{p_order_id:o.id});if(error)throw error;message("appMsg","تم إغلاق الفاتورة بنجاح.");await loadOrders()}catch(err){message("appMsg",err.message||"تعذر إغلاق الفاتورة.");closeBtn.disabled=false}};
          const closeActions=document.createElement("div");closeActions.className="actions";closeActions.append(closeBtn);invoice.append(closeActions);
        }
+     }else if(o.invoice_status==="open"&&remaining===0&&(profile.role==="waiter"||profile.role==="manager")){
+       const paidTag=document.createElement("span");paidTag.className="tag";paidTag.textContent="تم أداء المبلغ كاملاً — أغلق الفاتورة لتأكيد إنهائها";invoice.append(paidTag);
      }else if(o.invoice_status==="closed"){
        const closed=document.createElement("span");closed.className="tag";closed.textContent="تم الخلاص وإغلاق الفاتورة";invoice.append(closed);
      }

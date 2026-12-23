@@ -81,7 +81,7 @@ CREATE INDEX IF NOT EXISTS order_items_batch_id_idx
   ON public.order_items(batch_id);
 
 -- One open dine-in invoice per table. Takeaway orders remain independent invoices.
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -94,7 +94,7 @@ BEGIN
     RAISE EXCEPTION
       'Cannot create one-open-invoice-per-table index: duplicate open dine-in orders exist. Review existing orders first.';
   END IF;
-END $;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS orders_one_open_invoice_per_table_idx
   ON public.orders(table_number)

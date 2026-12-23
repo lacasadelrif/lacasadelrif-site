@@ -48,7 +48,18 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
 <label for="itemNotes">ملاحظات (اختياري)</label><input id="itemNotes" type="text" placeholder="مثال: بدون فلفل">
 <div class="actions"><button id="createOrderBtn" type="button">إرسال الطلب للكوزينة</button></div><div id="createOrderMsg" class="msg" role="status"></div>
 </section>
-<div class="actions" id="invoiceFilters"><button type="button" id="showOpenBtn">الفواتير المفتوحة</button><button type="button" class="secondary" id="showClosedBtn">الفواتير المغلقة / الأرشيف</button></div><div id="orders" class="grid"><div class="empty">جارٍ تحميل الطلبات…</div></div><div id="appMsg" class="msg"></div>
+<div class="actions" id="invoiceFilters"><button type="button" id="showOpenBtn">الفواتير المفتوحة</button><button type="button" class="secondary" id="showClosedBtn">الفواتير المغلقة / الأرشيف</button></div>
+<section id="archiveSearch" class="panel hidden">
+  <h2>البحث في الأرشيف</h2>
+  <div class="grid">
+    <div><label for="archiveNumber">رقم الفاتورة</label><input id="archiveNumber" type="number" min="1" step="1" placeholder="مثال: 125"></div>
+    <div><label for="archiveFrom">من تاريخ</label><input id="archiveFrom" type="date"></div>
+    <div><label for="archiveTo">إلى تاريخ</label><input id="archiveTo" type="date"></div>
+  </div>
+  <div class="actions"><button type="button" id="archiveSearchBtn">بحث</button><button type="button" class="secondary" id="archiveClearBtn">مسح البحث</button></div>
+  <p class="muted">يمكنك فتح أي فاتورة مغلقة وإعادة طباعتها من زر «طباعة الفاتورة» داخلها.</p>
+</section>
+<div id="orders" class="grid"><div class="empty">جارٍ تحميل الطلبات…</div></div><div id="appMsg" class="msg"></div>
 </section>
 </main>
 <script>
@@ -89,7 +100,16 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
  }
  async function loadOrders(){
    message("appMsg","");$("orders").innerHTML='<div class="empty">جارٍ تحميل الطلبات…</div>';
-   const {data:orders,error}=await client.from("orders").select("id,order_number,order_type,table_number,status,invoice_status,created_at,closed_at").eq("invoice_status",invoiceView).order("created_at",{ascending:false}).limit(200);
+   let ordersQuery=client.from("orders").select("id,order_number,order_type,table_number,status,invoice_status,created_at,closed_at").eq("invoice_status",invoiceView).order("created_at",{ascending:false}).limit(500);
+   if(invoiceView==="closed"){
+     const number=$("archiveNumber").value.trim();
+     const from=$("archiveFrom").value;
+     const to=$("archiveTo").value;
+     if(number){if(!/^\\d+$/.test(number)){message("appMsg","رقم الفاتورة خاصو يكون رقماً صحيحاً.");return}ordersQuery=ordersQuery.eq("order_number",Number(number))}
+     if(from)ordersQuery=ordersQuery.gte("created_at",from+"T00:00:00");
+     if(to)ordersQuery=ordersQuery.lte("created_at",to+"T23:59:59.999");
+   }
+   const {data:orders,error}=await ordersQuery;
    if(error)throw error;
    if(!orders||!orders.length){$("orders").innerHTML=invoiceView==="open"?'<div class="panel empty">لا توجد فواتير مفتوحة حالياً.</div>':'<div class="panel empty">لا توجد فواتير مغلقة في الأرشيف حالياً.</div>';return}
    const ids=orders.map(o=>o.id);
@@ -184,8 +204,10 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    channel=client.channel("staff-live-orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>loadOrders()).on("postgres_changes",{event:"*",schema:"public",table:"order_batches"},()=>loadOrders()).on("postgres_changes",{event:"*",schema:"public",table:"order_items"},()=>loadOrders()).subscribe();
  }
  $("refreshBtn").onclick=()=>loadOrders().catch(e=>message("appMsg",e.message));
- $("showOpenBtn").onclick=()=>{invoiceView="open";$("showOpenBtn").className="";$("showClosedBtn").className="secondary";loadOrders().catch(e=>message("appMsg",e.message))};
- $("showClosedBtn").onclick=()=>{invoiceView="closed";$("showClosedBtn").className="";$("showOpenBtn").className="secondary";loadOrders().catch(e=>message("appMsg",e.message))};
+ $("showOpenBtn").onclick=()=>{invoiceView="open";$("showOpenBtn").className="";$("showClosedBtn").className="secondary";show("archiveSearch",false);loadOrders().catch(e=>message("appMsg",e.message))};
+ $("showClosedBtn").onclick=()=>{invoiceView="closed";$("showClosedBtn").className="";$("showOpenBtn").className="secondary";show("archiveSearch",true);loadOrders().catch(e=>message("appMsg",e.message))};
+ $("archiveSearchBtn").onclick=()=>loadOrders().catch(e=>message("appMsg",e.message));
+ $("archiveClearBtn").onclick=()=>{$("archiveNumber").value="";$("archiveFrom").value="";$("archiveTo").value="";loadOrders().catch(e=>message("appMsg",e.message))};
  $("orderType").onchange=()=>show("tableField",$("orderType").value==="dine_in");
  $("createOrderBtn").onclick=async()=>{
    const btn=$("createOrderBtn");if(btn.disabled)return;

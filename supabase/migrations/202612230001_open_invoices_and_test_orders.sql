@@ -63,7 +63,7 @@ begin
   from public.staff_profiles
   where user_id = v_uid and active = true;
 
-  if v_role not in ('waiter','manager') then
+  if v_role is null or v_role not in ('waiter','manager') then
     raise exception 'Only waiter or manager can create orders';
   end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then

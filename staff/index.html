@@ -26,12 +26,16 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
   body.print-one .receipt,body.print-one .actions{display:none!important}
   header,#configPanel,#loginPanel,#newOrderPanel,#invoiceFilters,#archiveSearch,#appPanel>.panel:first-child{display:none!important}
 }
+html[dir="rtl"] input:not([type="email"]):not([type="password"]){direction:rtl;text-align:right}
+html[dir="ltr"] input:not([type="email"]):not([type="password"]){direction:ltr;text-align:left}
+html[dir="ltr"] body{text-align:left}
+html[dir="rtl"] body{text-align:right}
 @media(max-width:520px){.panel{padding:17px}.wrap{margin:15px auto}header{padding:16px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header><div class="brand"><div class="mark">ⵣ</div><div><h1>La Casa del Rif</h1><small>بوابة الموظفين</small></div></div><span id="headerRole" class="tag hidden"></span></header>
+<header><div class="brand"><div class="mark">ⵣ</div><div><h1>La Casa del Rif</h1><small>بوابة الموظفين</small></div></div><div class="actions" style="margin:0;align-items:center"><button id="languageToggle" type="button" class="secondary" style="background:#f7f3ea;color:#183b32;padding:9px 13px">Español</button><span id="headerRole" class="tag hidden"></span></div></header>
 <main class="wrap">
 <section id="configPanel" class="panel">
 <h2>ربط قاعدة البيانات</h2>
@@ -76,6 +80,93 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
 (function(){
  const $=id=>document.getElementById(id);
  let client=null, profile=null, channel=null, busy=false, invoiceView="open";
+ const translations={
+ "بوابة الموظفين":"Portal de empleados","ربط قاعدة البيانات":"Conectar la base de datos",
+ "أدخل رابط مشروع Supabase ومفتاح Publishable (أو anon القديم). هذان مفتاحان عامّان للواجهة، لا تدخل أبداً service_role أو كلمة مرور.":"Introduce la URL del proyecto Supabase y la clave Publishable (o la antigua anon). Son claves públicas para la interfaz; nunca introduzcas service_role ni una contraseña.",
+ "حفظ إعداد الاتصال":"Guardar conexión","تحقق من Project URL والمفتاح العام.":"Comprueba la URL del proyecto y la clave pública.",
+ "تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت ثم أعد المحاولة.":"No se pudo cargar la biblioteca de conexión. Comprueba Internet e inténtalo de nuevo.",
+ "تسجيل الدخول":"Iniciar sesión","استعمل البريد الإلكتروني وكلمة المرور الخاصة بحساب Supabase Auth.":"Usa el correo electrónico y la contraseña de tu cuenta de Supabase Auth.",
+ "البريد الإلكتروني":"Correo electrónico","كلمة المرور":"Contraseña","دخول آمن":"Entrar","تغيير إعداد الاتصال":"Cambiar conexión",
+ "جارٍ التحقق من الحساب…":"Verificando la cuenta…","هذا الحساب غير مفعّل في staff_profiles. تواصل مع المدير.":"Esta cuenta no está activada en staff_profiles. Contacta con el gerente.",
+ "المدير":"Gerente","النادلة":"Camarera","الكوزينة":"Cocina","لوحة الموظف":"Panel del empleado","الصلاحية: ":"Rol: ",
+ "تحديث":"Actualizar","خروج":"Cerrar sesión","الطلبات المفتوحة ودفعات التحضير — تتحدث الشاشة تلقائياً عند وصول تغييرات.":"Pedidos abiertos y tandas en preparación: la pantalla se actualiza automáticamente cuando hay cambios.",
+ "إنشاء طلب جديد":"Crear pedido","تجريبي أو حقيقي":"Prueba o real","اختَر نوع الطلب وأدخل الوجبة والثمن. سيظهر الطلب مباشرة للكوزينة.":"Elige el tipo de pedido e introduce el plato y el precio. El pedido aparecerá directamente en cocina.",
+ "نوع الطلب":"Tipo de pedido","داخل المطعم — طاولة":"En el restaurante — mesa","سفري":"Para llevar","رقم الطاولة":"Número de mesa",
+ "اسم الوجبة":"Nombre del plato","مثال: طاجين تجريبي":"Ejemplo: tajín de prueba","الكمية":"Cantidad","ثمن الوحدة (€)":"Precio unitario (€)",
+ "ملاحظات (اختياري)":"Notas (opcional)","مثال: بدون فلفل":"Ejemplo: sin pimienta","إرسال الطلب للكوزينة":"Enviar pedido a cocina",
+ "راجع اسم الوجبة والكمية والثمن.":"Revisa el nombre del plato, la cantidad y el precio.",
+ "أدخل رقم طاولة صحيحاً.":"Introduce un número de mesa válido.","جارٍ إنشاء الطلب…":"Creando el pedido…",
+ "تم إنشاء فاتورة جديدة رقم #":"Se ha creado una factura nueva n.º #","تمت إضافة الطلبية إلى الفاتورة المفتوحة رقم #":"El pedido se ha añadido a la factura abierta n.º #",
+ "كدفعة جديدة رقم ":" como nueva tanda n.º ","الفواتير المفتوحة":"Facturas abiertas","الفواتير المغلقة / الأرشيف":"Facturas cerradas / Archivo",
+ "البحث في الأرشيف":"Buscar en el archivo","رقم الفاتورة":"Número de factura","من تاريخ":"Desde","إلى تاريخ":"Hasta",
+ "مثال: 125":"Ejemplo: 125","بحث":"Buscar","مسح البحث":"Borrar búsqueda",
+ "يمكنك فتح أي فاتورة مغلقة وإعادة طباعتها من زر «طباعة الفاتورة» داخلها.":"Puedes abrir cualquier factura cerrada y volver a imprimirla con el botón «Imprimir factura».",
+ "جارٍ تحميل الطلبات…":"Cargando pedidos…","لا توجد فواتير مفتوحة حالياً.":"No hay facturas abiertas actualmente.",
+ "لا توجد فواتير مغلقة في الأرشيف حالياً.":"No hay facturas cerradas en el archivo.",
+ "طاولة ":"Mesa ","طلب #":"Pedido n.º #","حالة الطلب: ":"Estado del pedido: ","جديدة":"Nuevo","قيد التحضير":"En preparación","جاهزة":"Lista","تم التقديم":"Servido","ملغاة":"Cancelado",
+ "مفتوحة":"Abierta","مغلقة":"Cerrada","أغلقت: ":"Cerrada: ","الدفعة ":"Tanda ",
+ "بدء التحضير":"Empezar preparación","تأكيد التقديم":"Confirmar entrega","تم أداء المبلغ كاملاً — أغلق الفاتورة لتأكيد إنهائها":"Factura pagada por completo: cierra la factura para finalizarla",
+ "المجموع: ":"Total: ","المؤدى: ":"Pagado: ","الباقي: ":"Pendiente: ","نقداً":"Efectivo","بطاقة":"Tarjeta","مختلط (نقداً + بطاقة)":"Mixto (efectivo + tarjeta)",
+ "طريقة الأداء":"Método de pago","المبلغ (€)":"Importe (€)","المبلغ نقداً (€)":"Importe en efectivo (€)","المبلغ بالبطاقة (€)":"Importe con tarjeta (€)",
+ "تأكيد الخلاص":"Confirmar pago","الخلاص متاح فقط بعد تقديم جميع الوجبات.":"El pago solo está disponible después de servir todos los platos.",
+ "مجموع الأداء خاصو يساوي الباقي بالضبط (":"El importe del pago debe ser exactamente el pendiente (",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تعذر تسجيل الأداء.":"No se pudo registrar el pago.",
+ "إغلاق الفاتورة":"Cerrar factura","تم إغلاق الفاتورة بنجاح.":"Factura cerrada correctamente.","تعذر إغلاق الفاتورة.":"No se pudo cerrar la factura.",
+ "تم أداء المبلغ كاملاً — أغلق الفاتورة لتأكيد إنهائها":"Importe pagado por completo: cierra la factura para finalizarla",
+ "تم الخلاص وإغلاق الفاتورة":"Pagada y factura cerrada","إضافة طلبية لهذه الطاولة":"Añadir otro pedido a esta mesa",
+ "طباعة الفاتورة":"Imprimir factura","تمت إضافة الطلبية إلى الفاتورة المفتوحة رقم #":"El pedido se ha añadido a la factura abierta n.º #",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تعذر تحديث حالة الدفعة.":"No se pudo actualizar el estado de la tanda.","تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "تم تسجيل الأداء بنجاح.":"Pago registrado correctamente.","تم تسجيل الأداء بنجاح":"Pago registrado correctamente.",
+ "FACTURA SIMPLIFICADA":"FACTURA SIMPLIFICADA","Teléfono: +34 666 290 425":"Teléfono: +34 666 290 425",
+ "Factura / Pedido: #":"Factura / Pedido: #","Fecha: ":"Fecha: ","Mesa: ":"Mesa: ",
+ "Para llevar":"Para llevar","المجموع":"Total","المؤدى":"Pagado","الباقي":"Pendiente"
+ };
+ let language=localStorage.getItem("lcr_language")==="es"?"es":"ar";
+ const originalText=new WeakMap(),originalAttrs=new WeakMap();
+ function translateValue(value){
+   let out=value;
+   for(const [ar,es] of Object.entries(translations).sort((a,b)=>b[0].length-a[0].length))out=out.split(ar).join(es);
+   return out;
+ }
+ function translateTree(root=document.body){
+   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+   let node;
+   while((node=walker.nextNode())){
+     if(!originalText.has(node))originalText.set(node,node.nodeValue);
+     node.nodeValue=language==="es"?translateValue(originalText.get(node)):originalText.get(node);
+   }
+   root.querySelectorAll?.("input,button,option").forEach(el=>{
+     ["placeholder","value"].forEach(attr=>{
+       if(!el.hasAttribute(attr))return;
+       let values=originalAttrs.get(el);if(!values){values={};originalAttrs.set(el,values)}
+       if(!(attr in values))values[attr]=el.getAttribute(attr);
+       if(attr==="value"&&el.tagName==="INPUT"&&["email","password","number","date","url"].includes(el.type))return;
+       el.setAttribute(attr,language==="es"?translateValue(values[attr]):values[attr]);
+     });
+   });
+ }
+ function setLanguage(next){
+   language=next;localStorage.setItem("lcr_language",language);
+   document.documentElement.lang=language==="es"?"es":"ar";
+   document.documentElement.dir=language==="es"?"ltr":"rtl";
+   $("languageToggle").textContent=language==="es"?"العربية":"Español";
+   translateTree();
+ }
+ $("languageToggle").onclick=()=>setLanguage(language==="ar"?"es":"ar");
+ const languageObserver=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){if(!originalText.has(n))originalText.set(n,n.nodeValue);n.nodeValue=language==="es"?translateValue(originalText.get(n)):originalText.get(n)}else if(n.nodeType===Node.ELEMENT_NODE)translateTree(n)})));
+ languageObserver.observe(document.body,{childList:true,subtree:true});
+
  const roleNames={manager:"المدير",waiter:"النادلة",kitchen:"الكوزينة"};
  const statusNames={new:"جديدة",preparing:"قيد التحضير",ready:"جاهزة",served:"تم التقديم",cancelled:"ملغاة"};
  const savedUrl=localStorage.getItem("lcr_supabase_url")||"";
@@ -255,6 +346,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    if(!savedUrl||!savedKey)return;
    if(connect()){const {data}=await client.auth.getSession();if(data.session){try{await loadProfile(data.session.user.id)}catch(e){await client.auth.signOut();show("loginPanel",true);message("loginMsg",e.message)}}}
  }
+ setLanguage(language);
  restore();
 })();
 </script>

@@ -136,6 +136,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
      const paidLine=document.createElement("p");paidLine.className="muted";paidLine.textContent="المؤدى: "+paid.toFixed(2)+" €";invoice.append(paidLine);
      const dueLine=document.createElement("p");dueLine.className="invoiceTotal";dueLine.textContent="الباقي: "+remaining.toFixed(2)+" €";invoice.append(dueLine);
      invoicePayments.forEach(p=>{const line=document.createElement("p");line.className="muted";line.textContent=(p.payment_method==="cash"?"نقداً":"بطاقة")+" — "+Number(p.amount).toFixed(2)+" €";invoice.append(line)});
+     const allBatchesServed=(batches||[]).filter(b=>b.order_id===o.id).length>0&&(batches||[]).filter(b=>b.order_id===o.id).every(b=>b.status==="served"||b.status==="cancelled");
      if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){
        const pay=document.createElement("div");pay.className="receipt";
        const methodLabel=document.createElement("label");methodLabel.textContent="طريقة الأداء";pay.append(methodLabel);
@@ -158,6 +159,11 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
          }catch(err){message("appMsg",err.message||"تعذر تسجيل الأداء.");payBtn.disabled=false}
        };
        actions.append(payBtn);pay.append(actions);invoice.append(pay);
+       if(remaining===0&&allBatchesServed){
+         const closeBtn=document.createElement("button");closeBtn.className="gold";closeBtn.textContent="إغلاق الفاتورة";
+         closeBtn.onclick=async()=>{closeBtn.disabled=true;try{const {error}=await client.rpc("close_invoice",{p_order_id:o.id});if(error)throw error;message("appMsg","تم إغلاق الفاتورة بنجاح.");await loadOrders()}catch(err){message("appMsg",err.message||"تعذر إغلاق الفاتورة.");closeBtn.disabled=false}};
+         const closeActions=document.createElement("div");closeActions.className="actions";closeActions.append(closeBtn);invoice.append(closeActions);
+       }
      }else if(o.invoice_status==="closed"){
        const closed=document.createElement("span");closed.className="tag";closed.textContent="تم الخلاص وإغلاق الفاتورة";invoice.append(closed);
      }
@@ -188,24 +194,13 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    btn.disabled=true;message("createOrderMsg","جارٍ إنشاء الطلب…");
    try{
      const items=[{item_name:name,quantity:qty,unit_price:price,notes:$("itemNotes").value.trim()||null}];
-     let orderNumber=null;
-     if(type==="dine_in"){
-       const {data:existing,error:findError}=await client.from("orders").select("id,order_number").eq("order_type","dine_in").eq("table_number",table).eq("invoice_status","open").maybeSingle();
-       if(findError)throw findError;
-       if(existing){
-         const {data:batch,error:batchError}=await client.rpc("open_order_batch",{p_order_id:existing.id});
-         if(batchError)throw batchError;
-         const {error:itemError}=await client.from("order_items").insert(items.map(it=>({...it,order_id:existing.id,batch_id:batch.id})));
-         if(itemError)throw itemError;
-         orderNumber=existing.order_number;
-         message("createOrderMsg","تمت إضافة طلبية جديدة إلى فاتورة الطاولة "+table+" رقم #"+orderNumber+"، وأُرسلت كدفعة جديدة للكوزينة.");
-       }
-     }
-     if(orderNumber===null){
-       const {data,error}=await client.rpc("create_staff_order",{p_order_type:type,p_table_number:table,p_items:items,p_notes:null});
-       if(error)throw error;
-       orderNumber=data;
+     const {data,error}=await client.rpc("append_items_to_open_invoice",{p_order_type:type,p_table_number:table,p_items:items,p_notes:null});
+     if(error)throw error;
+     const orderNumber=data.order_number;
+     if(data.created_invoice){
        message("createOrderMsg","تم إنشاء فاتورة جديدة رقم #"+orderNumber+".");
+     }else{
+       message("createOrderMsg","تمت إضافة الطلبية إلى الفاتورة المفتوحة رقم #"+orderNumber+" كدفعة جديدة رقم "+data.batch_number+".");
      }
      $("itemName").value="";$("itemNotes").value="";
      await loadOrders();

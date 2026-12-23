@@ -285,7 +285,8 @@ html[dir="rtl"] body{text-align:right}
      const paidLine=document.createElement("p");paidLine.className="muted";paidLine.textContent="المؤدى: "+paid.toFixed(2)+" €";invoice.append(paidLine);
      const dueLine=document.createElement("p");dueLine.className="invoiceTotal";dueLine.textContent="الباقي: "+remaining.toFixed(2)+" €";invoice.append(dueLine);
      invoicePayments.forEach(p=>{const line=document.createElement("p");line.className="muted";line.textContent=(p.payment_method==="cash"?"نقداً":"بطاقة")+" — "+Number(p.amount).toFixed(2)+" €";invoice.append(line)});
-     const invoiceItemRows=(items||[]).filter(it=>it.order_id===o.id);\n     const allItemsServed=invoiceItemRows.length>0&&invoiceItemRows.every(it=>it.status==="served"||it.status==="cancelled");
+     const invoiceItemRows=(items||[]).filter(it=>it.order_id===o.id);
+     const allItemsServed=invoiceItemRows.length>0&&invoiceItemRows.every(it=>it.status==="served"||it.status==="cancelled");
      if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){
        if(remaining>0){
          const pay=document.createElement("div");pay.className="receipt";

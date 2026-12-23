@@ -81,6 +81,21 @@ CREATE INDEX IF NOT EXISTS order_items_batch_id_idx
   ON public.order_items(batch_id);
 
 -- One open dine-in invoice per table. Takeaway orders remain independent invoices.
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.orders
+    WHERE order_type = 'dine_in'
+      AND invoice_status = 'open'
+    GROUP BY table_number
+    HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION
+      'Cannot create one-open-invoice-per-table index: duplicate open dine-in orders exist. Review existing orders first.';
+  END IF;
+END $;
+
 CREATE UNIQUE INDEX IF NOT EXISTS orders_one_open_invoice_per_table_idx
   ON public.orders(table_number)
   WHERE order_type = 'dine_in' AND invoice_status = 'open';
@@ -184,8 +199,8 @@ USING (
 );
 
 -- No direct batch status writes or direct payment writes from client sessions.
-GRANT SELECT, INSERT ON public.order_batches TO authenticated;
-REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.order_batches FROM anon, authenticated;
+GRANT SELECT ON public.order_batches TO authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.order_batches FROM anon, authenticated;
 GRANT SELECT ON public.order_payments TO authenticated;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.order_payments FROM anon, authenticated;
 

@@ -48,13 +48,13 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
 <label for="itemNotes">ملاحظات (اختياري)</label><input id="itemNotes" type="text" placeholder="مثال: بدون فلفل">
 <div class="actions"><button id="createOrderBtn" type="button">إرسال الطلب للكوزينة</button></div><div id="createOrderMsg" class="msg" role="status"></div>
 </section>
-<div id="orders" class="grid"><div class="empty">جارٍ تحميل الطلبات…</div></div><div id="appMsg" class="msg"></div>
+<div class="actions" id="invoiceFilters"><button type="button" id="showOpenBtn">الفواتير المفتوحة</button><button type="button" class="secondary" id="showClosedBtn">الفواتير المغلقة / الأرشيف</button></div><div id="orders" class="grid"><div class="empty">جارٍ تحميل الطلبات…</div></div><div id="appMsg" class="msg"></div>
 </section>
 </main>
 <script>
 (function(){
  const $=id=>document.getElementById(id);
- let client=null, profile=null, channel=null, busy=false;
+ let client=null, profile=null, channel=null, busy=false, invoiceView="open";
  const roleNames={manager:"المدير",waiter:"النادلة",kitchen:"الكوزينة"};
  const statusNames={new:"جديدة",preparing:"قيد التحضير",ready:"جاهزة",served:"تم التقديم",cancelled:"ملغاة"};
  const savedUrl=localStorage.getItem("lcr_supabase_url")||"";
@@ -89,9 +89,9 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
  }
  async function loadOrders(){
    message("appMsg","");$("orders").innerHTML='<div class="empty">جارٍ تحميل الطلبات…</div>';
-   const {data:orders,error}=await client.from("orders").select("id,order_number,order_type,table_number,status,invoice_status,created_at").eq("invoice_status","open").order("created_at",{ascending:false}).limit(100);
+   const {data:orders,error}=await client.from("orders").select("id,order_number,order_type,table_number,status,invoice_status,created_at,closed_at").eq("invoice_status",invoiceView).order("created_at",{ascending:false}).limit(200);
    if(error)throw error;
-   if(!orders||!orders.length){$("orders").innerHTML='<div class="panel empty">لا توجد فواتير مفتوحة حالياً.</div>';return}
+   if(!orders||!orders.length){$("orders").innerHTML=invoiceView==="open"?'<div class="panel empty">لا توجد فواتير مفتوحة حالياً.</div>':'<div class="panel empty">لا توجد فواتير مغلقة في الأرشيف حالياً.</div>';return}
    const ids=orders.map(o=>o.id);
    const {data:batches,error:be}=await client.from("order_batches").select("id,order_id,batch_number,status,created_at").in("order_id",ids).order("batch_number",{ascending:true});
    if(be)throw be;
@@ -103,7 +103,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    orders.forEach(o=>{
      const card=document.createElement("article");card.className="order";
      const title=document.createElement("h3");title.textContent=(o.order_type==="dine_in"?"طاولة "+o.table_number:"سفري")+" · طلب #"+o.order_number;card.append(title);
-     const state=document.createElement("p");state.className="muted";state.textContent="حالة الطلب: "+(statusNames[o.status]||o.status)+" · الفاتورة: مفتوحة";card.append(state);
+     const state=document.createElement("p");state.className="muted";state.textContent="حالة الطلب: "+(statusNames[o.status]||o.status)+" · الفاتورة: "+(o.invoice_status==="open"?"مفتوحة":"مغلقة")+(o.closed_at?" · أغلقت: "+new Date(o.closed_at).toLocaleString("es-ES"):"");card.append(state);
      (batches||[]).filter(b=>b.order_id===o.id).forEach(b=>{
        const section=document.createElement("div");section.className="batch";
        const line=document.createElement("div");line.className="batchline";
@@ -112,8 +112,8 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
        (items||[]).filter(it=>it.batch_id===b.id).forEach(it=>{const p=document.createElement("p");p.className="muted";p.textContent=it.quantity+" × "+it.item_name+" — "+(Number(it.unit_price)*Number(it.quantity)).toFixed(2)+" €"+(it.notes?" · "+it.notes:"");section.append(p)});
        const action=document.createElement("div");action.className="actions";
        let next=null,caption="";
-       if(profile.role==="kitchen"||profile.role==="manager"){if(b.status==="new"){next="start";caption="بدء التحضير"}else if(b.status==="preparing"){next="ready";caption="جاهزة"}}
-       if((profile.role==="waiter"||profile.role==="manager")&&b.status==="ready"){next="served";caption="تأكيد التقديم"}
+       if(o.invoice_status==="open"&&(profile.role==="kitchen"||profile.role==="manager")){if(b.status==="new"){next="start";caption="بدء التحضير"}else if(b.status==="preparing"){next="ready";caption="جاهزة"}}
+       if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")&&b.status==="ready"){next="served";caption="تأكيد التقديم"}
        if(next){const btn=document.createElement("button");btn.className="gold";btn.textContent=caption;btn.onclick=()=>transition(b.id,next,btn);action.append(btn);section.append(action)}
        card.append(section);
      });
@@ -136,7 +136,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
        const cardAmount=document.createElement("input");cardAmount.type="number";cardAmount.min="0";cardAmount.step="0.01";cardAmount.placeholder="المبلغ بالبطاقة (€)";cardAmount.value="0";cardAmount.style.marginTop="10px";cardAmount.classList.add("hidden");pay.append(cardAmount);
        method.onchange=()=>{const mixed=method.value==="mixed";amount.classList.toggle("hidden",mixed);cash.classList.toggle("hidden",!mixed);cardAmount.classList.toggle("hidden",!mixed);};
        const actions=document.createElement("div");actions.className="actions";
-       const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";payBtn.onclick=async()=>{
+       const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";const allServed=(batches||[]).filter(b=>b.order_id===o.id).every(b=>b.status==="served"||b.status==="cancelled");if(!allServed){payBtn.disabled=true;const hint=document.createElement("p");hint.className="muted";hint.textContent="الخلاص متاح فقط بعد تقديم جميع الوجبات.";pay.append(hint)}payBtn.onclick=async()=>{
          const cashValue=method.value==="mixed"?Number(cash.value):method.value==="cash"?Number(amount.value):0;
          const cardValue=method.value==="mixed"?Number(cardAmount.value):method.value==="card"?Number(amount.value):0;
          if(cashValue<0||cardValue<0||!Number.isFinite(cashValue+cardValue)||cashValue+cardValue<=0||Math.abs(cashValue+cardValue-remaining)>0.009){message("appMsg","مجموع الأداء خاصو يساوي الباقي بالضبط ("+remaining.toFixed(2)+" €).");return}
@@ -152,6 +152,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
      }else if(o.invoice_status==="closed"){
        const closed=document.createElement("span");closed.className="tag";closed.textContent="تم الخلاص وإغلاق الفاتورة";invoice.append(closed);
      }
+     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){const addBtn=document.createElement("button");addBtn.className="secondary";addBtn.textContent="إضافة طلبية لهذه الطاولة";addBtn.onclick=()=>{show("newOrderPanel",true);$("orderType").value=o.order_type;$("tableNumber").value=o.table_number||1;show("tableField",o.order_type==="dine_in");$("itemName").focus();window.scrollTo({top:$("newOrderPanel").offsetTop-12,behavior:"smooth"})};invoice.append(addBtn)}
      const printActions=document.createElement("div");printActions.className="actions";
      const printBtn=document.createElement("button");printBtn.className="secondary";printBtn.textContent="طباعة الفاتورة";printBtn.onclick=()=>{document.querySelectorAll(".order").forEach(el=>el.classList.remove("printing"));card.classList.add("printing");document.body.classList.add("print-one");window.addEventListener("afterprint",()=>{document.body.classList.remove("print-one");card.classList.remove("printing")},{once:true});window.print();};printActions.append(printBtn);invoice.append(printActions);
      card.append(invoice);
@@ -166,6 +167,8 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    channel=client.channel("staff-live-orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>loadOrders()).on("postgres_changes",{event:"*",schema:"public",table:"order_batches"},()=>loadOrders()).on("postgres_changes",{event:"*",schema:"public",table:"order_items"},()=>loadOrders()).subscribe();
  }
  $("refreshBtn").onclick=()=>loadOrders().catch(e=>message("appMsg",e.message));
+ $("showOpenBtn").onclick=()=>{invoiceView="open";$("showOpenBtn").className="";$("showClosedBtn").className="secondary";loadOrders().catch(e=>message("appMsg",e.message))};
+ $("showClosedBtn").onclick=()=>{invoiceView="closed";$("showClosedBtn").className="";$("showOpenBtn").className="secondary";loadOrders().catch(e=>message("appMsg",e.message))};
  $("orderType").onchange=()=>show("tableField",$("orderType").value==="dine_in");
  $("createOrderBtn").onclick=async()=>{
    const btn=$("createOrderBtn");if(btn.disabled)return;

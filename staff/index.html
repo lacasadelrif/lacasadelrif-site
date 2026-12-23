@@ -38,6 +38,16 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
 </section>
 <section id="appPanel" class="hidden">
 <div class="panel"><div class="topline"><div><h2 id="welcome">لوحة الموظف</h2><p id="roleText" class="muted"></p></div><div class="actions"><button id="refreshBtn" class="secondary">تحديث</button><button id="logoutBtn">خروج</button></div></div><p class="muted">الطلبات المفتوحة ودفعات التحضير — تتحدث الشاشة تلقائياً عند وصول تغييرات.</p></div>
+<section id="newOrderPanel" class="panel hidden">
+<div class="topline"><h2>إنشاء طلب جديد</h2><span class="tag">تجريبي أو حقيقي</span></div>
+<p class="muted">اختَر نوع الطلب وأدخل الوجبة والثمن. سيظهر الطلب مباشرة للكوزينة.</p>
+<label for="orderType">نوع الطلب</label><select id="orderType"><option value="dine_in">داخل المطعم — طاولة</option><option value="takeaway">سفري</option></select>
+<div id="tableField"><label for="tableNumber">رقم الطاولة</label><input id="tableNumber" type="number" min="1" step="1" value="1"></div>
+<label for="itemName">اسم الوجبة</label><input id="itemName" type="text" placeholder="مثال: طاجين تجريبي">
+<div class="grid"><div><label for="itemQty">الكمية</label><input id="itemQty" type="number" min="1" step="1" value="1"></div><div><label for="itemPrice">ثمن الوحدة (€)</label><input id="itemPrice" type="number" min="0" step="0.01" value="10"></div></div>
+<label for="itemNotes">ملاحظات (اختياري)</label><input id="itemNotes" type="text" placeholder="مثال: بدون فلفل">
+<div class="actions"><button id="createOrderBtn" type="button">إرسال الطلب للكوزينة</button></div><div id="createOrderMsg" class="msg" role="status"></div>
+</section>
 <div id="orders" class="grid"><div class="empty">جارٍ تحميل الطلبات…</div></div><div id="appMsg" class="msg"></div>
 </section>
 </main>
@@ -74,7 +84,7 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
  async function loadProfile(uid){
    const {data,error}=await client.from("staff_profiles").select("user_id,display_name,role,active").eq("user_id",uid).maybeSingle();
    if(error)throw error;if(!data||!data.active)throw new Error("هذا الحساب غير مفعّل في staff_profiles. تواصل مع المدير.");
-   profile=data;show("loginPanel",false);show("appPanel",true);$("welcome").textContent="مرحباً، "+data.display_name;$("roleText").textContent="الصلاحية: "+(roleNames[data.role]||data.role);$("headerRole").textContent=roleNames[data.role]||data.role;show("headerRole",true);
+   profile=data;show("loginPanel",false);show("appPanel",true);show("newOrderPanel",data.role==="manager"||data.role==="waiter");$("welcome").textContent="مرحباً، "+data.display_name;$("roleText").textContent="الصلاحية: "+(roleNames[data.role]||data.role);$("headerRole").textContent=roleNames[data.role]||data.role;show("headerRole",true);
    await loadOrders();subscribe();
  }
  async function loadOrders(){
@@ -116,6 +126,25 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    channel=client.channel("staff-live-orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>loadOrders()).on("postgres_changes",{event:"*",schema:"public",table:"order_batches"},()=>loadOrders()).on("postgres_changes",{event:"*",schema:"public",table:"order_items"},()=>loadOrders()).subscribe();
  }
  $("refreshBtn").onclick=()=>loadOrders().catch(e=>message("appMsg",e.message));
+ $("orderType").onchange=()=>show("tableField",$("orderType").value==="dine_in");
+ $("createOrderBtn").onclick=async()=>{
+   const btn=$("createOrderBtn");if(btn.disabled)return;
+   const name=$("itemName").value.trim(),qty=Number($("itemQty").value),price=Number($("itemPrice").value);
+   if(!name||!Number.isInteger(qty)||qty<1||!Number.isFinite(price)||price<0){message("createOrderMsg","راجع اسم الوجبة والكمية والثمن.");return}
+   const type=$("orderType").value,table=type==="dine_in"?Number($("tableNumber").value):null;
+   if(type==="dine_in"&&(!Number.isInteger(table)||table<1)){message("createOrderMsg","أدخل رقم طاولة صحيحاً.");return}
+   btn.disabled=true;message("createOrderMsg","جارٍ إنشاء الطلب…");
+   try{
+     const items=[{item_name:name,quantity:qty,unit_price:price,notes:$("itemNotes").value.trim()||null}];
+     const {data,error}=await client.rpc("create_staff_order",{p_order_type:type,p_table_number:table,p_items:items,p_notes:null});
+     if(error)throw error;
+     message("createOrderMsg","تم إنشاء الطلب رقم "+data+". سيظهر في قائمة الطلبات.");
+     $("itemName").value="";$("itemNotes").value="";
+     await loadOrders();
+   }catch(err){message("createOrderMsg",err.message||"تعذر إنشاء الطلب. تحقق من إعداد قاعدة البيانات والطاولة.");}
+   finally{btn.disabled=false}
+ };
+
  $("logoutBtn").onclick=async()=>{if(channel)await client.removeChannel(channel);channel=null;await client.auth.signOut();profile=null;show("appPanel",false);show("headerRole",false);show("loginPanel",true);message("loginMsg","تم تسجيل الخروج.")};
  async function restore(){
    if(!savedUrl||!savedKey)return;

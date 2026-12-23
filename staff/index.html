@@ -179,9 +179,25 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    btn.disabled=true;message("createOrderMsg","جارٍ إنشاء الطلب…");
    try{
      const items=[{item_name:name,quantity:qty,unit_price:price,notes:$("itemNotes").value.trim()||null}];
-     const {data,error}=await client.rpc("create_staff_order",{p_order_type:type,p_table_number:table,p_items:items,p_notes:null});
-     if(error)throw error;
-     message("createOrderMsg","تم إنشاء الطلب رقم "+data+". سيظهر في قائمة الطلبات.");
+     let orderNumber=null;
+     if(type==="dine_in"){
+       const {data:existing,error:findError}=await client.from("orders").select("id,order_number").eq("order_type","dine_in").eq("table_number",table).eq("invoice_status","open").maybeSingle();
+       if(findError)throw findError;
+       if(existing){
+         const {data:batch,error:batchError}=await client.rpc("open_order_batch",{p_order_id:existing.id});
+         if(batchError)throw batchError;
+         const {error:itemError}=await client.from("order_items").insert(items.map(it=>({...it,order_id:existing.id,batch_id:batch.id})));
+         if(itemError)throw itemError;
+         orderNumber=existing.order_number;
+         message("createOrderMsg","تمت إضافة طلبية جديدة إلى فاتورة الطاولة "+table+" رقم #"+orderNumber+"، وأُرسلت كدفعة جديدة للكوزينة.");
+       }
+     }
+     if(orderNumber===null){
+       const {data,error}=await client.rpc("create_staff_order",{p_order_type:type,p_table_number:table,p_items:items,p_notes:null});
+       if(error)throw error;
+       orderNumber=data;
+       message("createOrderMsg","تم إنشاء فاتورة جديدة رقم #"+orderNumber+".");
+     }
      $("itemName").value="";$("itemNotes").value="";
      await loadOrders();
    }catch(err){message("createOrderMsg",err.message||"تعذر إنشاء الطلب. تحقق من إعداد قاعدة البيانات والطاولة.");}

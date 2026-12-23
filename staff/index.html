@@ -15,7 +15,7 @@ label{display:block;font-size:14px;margin:14px 0 7px}input{width:100%;height:50p
 button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;font-weight:650;padding:13px 17px;cursor:pointer}button.secondary{background:#edf1ed;color:var(--g)}button.gold{background:var(--gold)}button:disabled{opacity:.55;cursor:wait}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.msg{min-height:22px;color:var(--red);font-size:13px;margin-top:10px}.hidden{display:none!important}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.tag{display:inline-block;padding:5px 10px;border-radius:30px;background:#edf2ed;color:var(--g);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.order h3{margin:0;color:var(--g);font-size:17px}.batch{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.batchline{display:flex;justify-content:space-between;gap:10px;align-items:center}.empty{text-align:center;padding:35px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.order h3{margin:0;color:var(--g);font-size:17px}.batch{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.batchline{display:flex;justify-content:space-between;gap:10px;align-items:center}.empty{text-align:center;padding:35px;color:var(--muted)}.invoiceBox{border-top:2px solid var(--line);margin-top:16px;padding-top:14px}.invoiceTotal{font-size:20px;font-weight:750;color:var(--g)}.receipt{border:1px dashed var(--line);padding:12px;border-radius:12px;margin-top:12px}@media print{header,#configPanel,#loginPanel,#newOrderPanel,.actions,.msg,#refreshBtn,#logoutBtn{display:none!important}body{background:white}.wrap{width:100%;margin:0;padding:0}.order{box-shadow:none;break-inside:avoid}.invoiceBox{break-inside:avoid}}
 @media(max-width:520px){.panel{padding:17px}.wrap{margin:15px auto}header{padding:16px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -97,6 +97,8 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
    if(be)throw be;
    const {data:items,error:ie}=await client.from("order_items").select("id,order_id,batch_id,item_name,quantity,unit_price,notes").in("order_id",ids);
    if(ie)throw ie;
+   const {data:payments,error:pe}=await client.from("order_payments").select("id,order_id,amount,payment_method,created_at").in("order_id",ids).order("created_at",{ascending:true});
+   if(pe)throw pe;
    $("orders").replaceChildren();
    orders.forEach(o=>{
      const card=document.createElement("article");card.className="order";
@@ -115,6 +117,44 @@ button{border:0;border-radius:11px;background:var(--g);color:white;font:inherit;
        if(next){const btn=document.createElement("button");btn.className="gold";btn.textContent=caption;btn.onclick=()=>transition(b.id,next,btn);action.append(btn);section.append(action)}
        card.append(section);
      });
+     const invoiceItems=(items||[]).filter(it=>it.order_id===o.id);
+     const total=invoiceItems.reduce((sum,it)=>sum+Number(it.quantity)*Number(it.unit_price),0);
+     const invoicePayments=(payments||[]).filter(p=>p.order_id===o.id);
+     const paid=invoicePayments.reduce((sum,p)=>sum+Number(p.amount),0);
+     const remaining=Math.max(0,Number((total-paid).toFixed(2)));
+     const invoice=document.createElement("div");invoice.className="invoiceBox";
+     const totalLine=document.createElement("p");totalLine.className="invoiceTotal";totalLine.textContent="المجموع: "+total.toFixed(2)+" €";invoice.append(totalLine);
+     const paidLine=document.createElement("p");paidLine.className="muted";paidLine.textContent="المؤدى: "+paid.toFixed(2)+" €";invoice.append(paidLine);
+     const dueLine=document.createElement("p");dueLine.className="invoiceTotal";dueLine.textContent="الباقي: "+remaining.toFixed(2)+" €";invoice.append(dueLine);
+     invoicePayments.forEach(p=>{const line=document.createElement("p");line.className="muted";line.textContent=(p.payment_method==="cash"?"نقداً":"بطاقة")+" — "+Number(p.amount).toFixed(2)+" €";invoice.append(line)});
+     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){
+       const pay=document.createElement("div");pay.className="receipt";
+       const methodLabel=document.createElement("label");methodLabel.textContent="طريقة الأداء";pay.append(methodLabel);
+       const method=document.createElement("select");method.innerHTML='<option value="cash">نقداً</option><option value="card">بطاقة</option><option value="mixed">مختلط (نقداً + بطاقة)</option>';pay.append(method);
+       const amount=document.createElement("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.max=remaining.toFixed(2);amount.placeholder="المبلغ (€)";amount.value=remaining.toFixed(2);amount.style.marginTop="10px";pay.append(amount);
+       const cash=document.createElement("input");cash.type="number";cash.min="0";cash.step="0.01";cash.placeholder="المبلغ نقداً (€)";cash.value=remaining.toFixed(2);cash.style.marginTop="10px";cash.classList.add("hidden");pay.append(cash);
+       const cardAmount=document.createElement("input");cardAmount.type="number";cardAmount.min="0";cardAmount.step="0.01";cardAmount.placeholder="المبلغ بالبطاقة (€)";cardAmount.value="0";cardAmount.style.marginTop="10px";cardAmount.classList.add("hidden");pay.append(cardAmount);
+       method.onchange=()=>{const mixed=method.value==="mixed";amount.classList.toggle("hidden",mixed);cash.classList.toggle("hidden",!mixed);cardAmount.classList.toggle("hidden",!mixed);};
+       const actions=document.createElement("div");actions.className="actions";
+       const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";payBtn.onclick=async()=>{
+         const cashValue=method.value==="mixed"?Number(cash.value):method.value==="cash"?Number(amount.value):0;
+         const cardValue=method.value==="mixed"?Number(cardAmount.value):method.value==="card"?Number(amount.value):0;
+         if(cashValue<0||cardValue<0||!Number.isFinite(cashValue+cardValue)||cashValue+cardValue<=0||Math.abs(cashValue+cardValue-remaining)>0.009){message("appMsg","مجموع الأداء خاصو يساوي الباقي بالضبط ("+remaining.toFixed(2)+" €).");return}
+         payBtn.disabled=true;
+         try{
+           if(cashValue>0){const {error}=await client.rpc("record_invoice_payment",{p_order_id:o.id,p_amount:Number(cashValue.toFixed(2)),p_method:"cash"});if(error)throw error}
+           if(cardValue>0){const {error}=await client.rpc("record_invoice_payment",{p_order_id:o.id,p_amount:Number(cardValue.toFixed(2)),p_method:"card"});if(error)throw error}
+           message("appMsg","تم تسجيل الأداء بنجاح.");
+           await loadOrders();
+         }catch(err){message("appMsg",err.message||"تعذر تسجيل الأداء.");payBtn.disabled=false}
+       };
+       actions.append(payBtn);pay.append(actions);invoice.append(pay);
+     }else if(o.invoice_status==="closed"){
+       const closed=document.createElement("span");closed.className="tag";closed.textContent="تم الخلاص وإغلاق الفاتورة";invoice.append(closed);
+     }
+     const printActions=document.createElement("div");printActions.className="actions";
+     const printBtn=document.createElement("button");printBtn.className="secondary";printBtn.textContent="طباعة الفاتورة";printBtn.onclick=()=>window.print();printActions.append(printBtn);invoice.append(printActions);
+     card.append(invoice);
      $("orders").append(card);
    });
  }

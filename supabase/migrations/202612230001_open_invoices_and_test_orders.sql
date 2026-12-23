@@ -7,7 +7,7 @@ alter table public.orders
 do $$ begin
   alter table public.orders
     add constraint orders_invoice_status_check
-    check (invoice_status in ('open','paid','cancelled'));
+    check (invoice_status in ('open','closed'));
 exception when duplicate_object then null;
 end $$;
 

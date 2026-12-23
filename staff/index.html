@@ -286,36 +286,37 @@ html[dir="rtl"] body{text-align:right}
      const dueLine=document.createElement("p");dueLine.className="invoiceTotal";dueLine.textContent="الباقي: "+remaining.toFixed(2)+" €";invoice.append(dueLine);
      invoicePayments.forEach(p=>{const line=document.createElement("p");line.className="muted";line.textContent=(p.payment_method==="cash"?"نقداً":"بطاقة")+" — "+Number(p.amount).toFixed(2)+" €";invoice.append(line)});
      const invoiceItemRows=(items||[]).filter(it=>it.order_id===o.id);\n     const allItemsServed=invoiceItemRows.length>0&&invoiceItemRows.every(it=>it.status==="served"||it.status==="cancelled");
-     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")&&remaining>0){
-       const pay=document.createElement("div");pay.className="receipt";
-       const methodLabel=document.createElement("label");methodLabel.textContent="طريقة الأداء";pay.append(methodLabel);
-       const method=document.createElement("select");method.innerHTML='<option value="cash">نقداً</option><option value="card">بطاقة</option><option value="mixed">مختلط (نقداً + بطاقة)</option>';pay.append(method);
-       const amount=document.createElement("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.max=remaining.toFixed(2);amount.placeholder="المبلغ (€)";amount.value=remaining.toFixed(2);amount.style.marginTop="10px";pay.append(amount);
-       const cash=document.createElement("input");cash.type="number";cash.min="0";cash.step="0.01";cash.placeholder="المبلغ نقداً (€)";cash.value=remaining.toFixed(2);cash.style.marginTop="10px";cash.classList.add("hidden");pay.append(cash);
-       const cardAmount=document.createElement("input");cardAmount.type="number";cardAmount.min="0";cardAmount.step="0.01";cardAmount.placeholder="المبلغ بالبطاقة (€)";cardAmount.value="0";cardAmount.style.marginTop="10px";cardAmount.classList.add("hidden");pay.append(cardAmount);
-       method.onchange=()=>{const mixed=method.value==="mixed";amount.classList.toggle("hidden",mixed);cash.classList.toggle("hidden",!mixed);cardAmount.classList.toggle("hidden",!mixed);};
-       const actions=document.createElement("div");actions.className="actions";
-       const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";if(!allItemsServed){payBtn.disabled=true;const hint=document.createElement("p");hint.className="muted";hint.textContent="الخلاص متاح فقط بعد تقديم جميع الوجبات.";pay.append(hint)}payBtn.onclick=async()=>{
-         const cashValue=method.value==="mixed"?Number(cash.value):method.value==="cash"?Number(amount.value):0;
-         const cardValue=method.value==="mixed"?Number(cardAmount.value):method.value==="card"?Number(amount.value):0;
-         if(cashValue<0||cardValue<0||!Number.isFinite(cashValue+cardValue)||cashValue+cardValue<=0||Math.abs(cashValue+cardValue-remaining)>0.009){message("appMsg","مجموع الأداء خاصو يساوي الباقي بالضبط ("+remaining.toFixed(2)+" €).");return}
-         payBtn.disabled=true;
-         try{
-           if(cashValue>0){const {error}=await client.rpc("record_invoice_payment",{p_order_id:o.id,p_amount:Number(cashValue.toFixed(2)),p_method:"cash"});if(error)throw error}
-           if(cardValue>0){const {error}=await client.rpc("record_invoice_payment",{p_order_id:o.id,p_amount:Number(cardValue.toFixed(2)),p_method:"card"});if(error)throw error}
-           message("appMsg","تم تسجيل الأداء بنجاح.");
-           await loadOrders();
-         }catch(err){message("appMsg",err.message||"تعذر تسجيل الأداء.");payBtn.disabled=false}
-       };
-       actions.append(payBtn);pay.append(actions);invoice.append(pay);
-     }
-     if(o.invoice_status==="open"&&remaining===0&&allItemsServed&&(profile.role==="waiter"||profile.role==="manager")){
-       const closeBtn=document.createElement("button");closeBtn.className="gold";closeBtn.textContent="إغلاق الفاتورة";
-       closeBtn.onclick=async()=>{closeBtn.disabled=true;try{const {error}=await client.rpc("close_invoice",{p_order_id:o.id});if(error)throw error;message("appMsg","تم إغلاق الفاتورة بنجاح.");await loadOrders()}catch(err){message("appMsg",err.message||"تعذر إغلاق الفاتورة.");closeBtn.disabled=false}};
-       const closeActions=document.createElement("div");closeActions.className="actions";closeActions.append(closeBtn);invoice.append(closeActions);
-     }
-     }else if(o.invoice_status==="open"&&remaining===0&&(profile.role==="waiter"||profile.role==="manager")){
-       const paidTag=document.createElement("span");paidTag.className="tag";paidTag.textContent="تم أداء المبلغ كاملاً — أغلق الفاتورة لتأكيد إنهائها";invoice.append(paidTag);
+     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){
+       if(remaining>0){
+         const pay=document.createElement("div");pay.className="receipt";
+         const methodLabel=document.createElement("label");methodLabel.textContent="طريقة الأداء";pay.append(methodLabel);
+         const method=document.createElement("select");method.innerHTML='<option value="cash">نقداً</option><option value="card">بطاقة</option><option value="mixed">مختلط (نقداً + بطاقة)</option>';pay.append(method);
+         const amount=document.createElement("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.max=remaining.toFixed(2);amount.placeholder="المبلغ (€)";amount.value=remaining.toFixed(2);amount.style.marginTop="10px";pay.append(amount);
+         const cash=document.createElement("input");cash.type="number";cash.min="0";cash.step="0.01";cash.placeholder="المبلغ نقداً (€)";cash.value=remaining.toFixed(2);cash.style.marginTop="10px";cash.classList.add("hidden");pay.append(cash);
+         const cardAmount=document.createElement("input");cardAmount.type="number";cardAmount.min="0";cardAmount.step="0.01";cardAmount.placeholder="المبلغ بالبطاقة (€)";cardAmount.value="0";cardAmount.style.marginTop="10px";cardAmount.classList.add("hidden");pay.append(cardAmount);
+         method.onchange=()=>{const mixed=method.value==="mixed";amount.classList.toggle("hidden",mixed);cash.classList.toggle("hidden",!mixed);cardAmount.classList.toggle("hidden",!mixed);};
+         const actions=document.createElement("div");actions.className="actions";
+         const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";
+         if(!allItemsServed){payBtn.disabled=true;const hint=document.createElement("p");hint.className="muted";hint.textContent="الخلاص متاح فقط بعد تقديم جميع الوجبات.";pay.append(hint)}
+         payBtn.onclick=async()=>{
+           const cashValue=method.value==="mixed"?Number(cash.value):method.value==="cash"?Number(amount.value):0;
+           const cardValue=method.value==="mixed"?Number(cardAmount.value):method.value==="card"?Number(amount.value):0;
+           if(cashValue<0||cardValue<0||!Number.isFinite(cashValue+cardValue)||cashValue+cardValue<=0||Math.abs(cashValue+cardValue-remaining)>0.009){message("appMsg","مجموع الأداء خاصو يساوي الباقي بالضبط ("+remaining.toFixed(2)+" €).");return}
+           payBtn.disabled=true;
+           try{
+             if(cashValue>0){const {error}=await client.rpc("record_invoice_payment",{p_order_id:o.id,p_amount:Number(cashValue.toFixed(2)),p_method:"cash"});if(error)throw error}
+             if(cardValue>0){const {error}=await client.rpc("record_invoice_payment",{p_order_id:o.id,p_amount:Number(cardValue.toFixed(2)),p_method:"card"});if(error)throw error}
+             message("appMsg","تم تسجيل الأداء بنجاح.");await loadOrders();
+           }catch(err){message("appMsg",err.message||"تعذر تسجيل الأداء.");payBtn.disabled=false}
+         };
+         actions.append(payBtn);pay.append(actions);invoice.append(pay);
+       }else if(!allItemsServed){
+         const paidTag=document.createElement("span");paidTag.className="tag";paidTag.textContent="تم أداء المبلغ كاملاً — تبقى وجبات لم تُقدّم بعد";invoice.append(paidTag);
+       }else{
+         const closeBtn=document.createElement("button");closeBtn.className="gold";closeBtn.textContent="إغلاق الفاتورة";
+         closeBtn.onclick=async()=>{closeBtn.disabled=true;try{const {error}=await client.rpc("close_invoice",{p_order_id:o.id});if(error)throw error;message("appMsg","تم إغلاق الفاتورة بنجاح.");await loadOrders()}catch(err){message("appMsg",err.message||"تعذر إغلاق الفاتورة.");closeBtn.disabled=false}};
+         const closeActions=document.createElement("div");closeActions.className="actions";closeActions.append(closeBtn);invoice.append(closeActions);
+       }
      }else if(o.invoice_status==="closed"){
        const closed=document.createElement("span");closed.className="tag";closed.textContent="تم الخلاص وإغلاق الفاتورة";invoice.append(closed);
      }

@@ -226,7 +226,7 @@ html[dir="rtl"] body{text-align:right}
    const ids=orders.map(o=>o.id);
    const {data:batches,error:be}=await client.from("order_batches").select("id,order_id,batch_number,status,created_at").in("order_id",ids).order("batch_number",{ascending:true});
    if(be)throw be;
-   const {data:items,error:ie}=await client.from("order_items").select("id,order_id,batch_id,item_name,quantity,unit_price,notes").in("order_id",ids);
+   const {data:items,error:ie}=await client.from("order_items").select("id,order_id,batch_id,item_name,quantity,unit_price,notes,status").in("order_id",ids);
    if(ie)throw ie;
    const {data:payments,error:pe}=await client.from("order_payments").select("id,order_id,amount,payment_method,created_at").in("order_id",ids).order("created_at",{ascending:true});
    if(pe)throw pe;
@@ -239,13 +239,23 @@ html[dir="rtl"] body{text-align:right}
        const section=document.createElement("div");section.className="batch";
        const line=document.createElement("div");line.className="batchline";
        const label=document.createElement("strong");label.textContent="الدفعة "+b.batch_number;
-       const badge=document.createElement("span");badge.className="tag";badge.textContent=statusNames[b.status]||b.status;line.append(label,badge);section.append(line);
-       (items||[]).filter(it=>it.batch_id===b.id).forEach(it=>{const p=document.createElement("p");p.className="muted";p.textContent=it.quantity+" × "+it.item_name+" — "+(Number(it.unit_price)*Number(it.quantity)).toFixed(2)+" €"+(it.notes?" · "+it.notes:"");section.append(p)});
-       const action=document.createElement("div");action.className="actions";
-       let next=null,caption="";
-       if(o.invoice_status==="open"&&(profile.role==="kitchen"||profile.role==="manager")){if(b.status==="new"){next="start";caption="بدء التحضير"}else if(b.status==="preparing"){next="ready";caption="جاهزة"}}
-       if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")&&b.status==="ready"){next="served";caption="تأكيد التقديم"}
-       if(next){const btn=document.createElement("button");btn.className="gold";btn.textContent=caption;btn.onclick=()=>transition(b.id,next,btn);action.append(btn);section.append(action)}
+       line.append(label);section.append(line);
+       (items||[]).filter(it=>it.batch_id===b.id).forEach(it=>{
+         const itemLine=document.createElement("div");itemLine.className="batch";
+         const row=document.createElement("div");row.className="batchline";
+         const name=document.createElement("strong");name.textContent=it.quantity+" × "+it.item_name+" — "+(Number(it.unit_price)*Number(it.quantity)).toFixed(2)+" €"+(it.notes?" · "+it.notes:"");
+         const badge=document.createElement("span");badge.className="tag";badge.textContent=statusNames[it.status]||it.status;
+         row.append(name,badge);itemLine.append(row);
+         const action=document.createElement("div");action.className="actions";
+         let next=null,caption="";
+         if(o.invoice_status==="open"&&(profile.role==="kitchen"||profile.role==="manager")){
+           if(it.status==="new"){next="start";caption="بدء التحضير"}
+           else if(it.status==="preparing"){next="ready";caption="جاهزة"}
+         }
+         if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")&&it.status==="ready"){next="served";caption="تم التقديم"}
+         if(next){const btn=document.createElement("button");btn.className="gold";btn.textContent=caption;btn.onclick=()=>transitionItem(it.id,next,btn);action.append(btn);itemLine.append(action)}
+         section.append(itemLine);
+       });
        card.append(section);
      });
      const invoiceItems=(items||[]).filter(it=>it.order_id===o.id);
@@ -275,7 +285,7 @@ html[dir="rtl"] body{text-align:right}
      const paidLine=document.createElement("p");paidLine.className="muted";paidLine.textContent="المؤدى: "+paid.toFixed(2)+" €";invoice.append(paidLine);
      const dueLine=document.createElement("p");dueLine.className="invoiceTotal";dueLine.textContent="الباقي: "+remaining.toFixed(2)+" €";invoice.append(dueLine);
      invoicePayments.forEach(p=>{const line=document.createElement("p");line.className="muted";line.textContent=(p.payment_method==="cash"?"نقداً":"بطاقة")+" — "+Number(p.amount).toFixed(2)+" €";invoice.append(line)});
-     const allBatchesServed=(batches||[]).filter(b=>b.order_id===o.id).length>0&&(batches||[]).filter(b=>b.order_id===o.id).every(b=>b.status==="served"||b.status==="cancelled");
+     const invoiceItemRows=(items||[]).filter(it=>it.order_id===o.id);\n     const allItemsServed=invoiceItemRows.length>0&&invoiceItemRows.every(it=>it.status==="served"||it.status==="cancelled");
      if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")&&remaining>0){
        const pay=document.createElement("div");pay.className="receipt";
        const methodLabel=document.createElement("label");methodLabel.textContent="طريقة الأداء";pay.append(methodLabel);
@@ -285,7 +295,7 @@ html[dir="rtl"] body{text-align:right}
        const cardAmount=document.createElement("input");cardAmount.type="number";cardAmount.min="0";cardAmount.step="0.01";cardAmount.placeholder="المبلغ بالبطاقة (€)";cardAmount.value="0";cardAmount.style.marginTop="10px";cardAmount.classList.add("hidden");pay.append(cardAmount);
        method.onchange=()=>{const mixed=method.value==="mixed";amount.classList.toggle("hidden",mixed);cash.classList.toggle("hidden",!mixed);cardAmount.classList.toggle("hidden",!mixed);};
        const actions=document.createElement("div");actions.className="actions";
-       const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";const allServed=(batches||[]).filter(b=>b.order_id===o.id).every(b=>b.status==="served"||b.status==="cancelled");if(!allServed){payBtn.disabled=true;const hint=document.createElement("p");hint.className="muted";hint.textContent="الخلاص متاح فقط بعد تقديم جميع الوجبات.";pay.append(hint)}payBtn.onclick=async()=>{
+       const payBtn=document.createElement("button");payBtn.textContent="تأكيد الخلاص";if(!allItemsServed){payBtn.disabled=true;const hint=document.createElement("p");hint.className="muted";hint.textContent="الخلاص متاح فقط بعد تقديم جميع الوجبات.";pay.append(hint)}payBtn.onclick=async()=>{
          const cashValue=method.value==="mixed"?Number(cash.value):method.value==="cash"?Number(amount.value):0;
          const cardValue=method.value==="mixed"?Number(cardAmount.value):method.value==="card"?Number(amount.value):0;
          if(cashValue<0||cardValue<0||!Number.isFinite(cashValue+cardValue)||cashValue+cardValue<=0||Math.abs(cashValue+cardValue-remaining)>0.009){message("appMsg","مجموع الأداء خاصو يساوي الباقي بالضبط ("+remaining.toFixed(2)+" €).");return}
@@ -298,11 +308,12 @@ html[dir="rtl"] body{text-align:right}
          }catch(err){message("appMsg",err.message||"تعذر تسجيل الأداء.");payBtn.disabled=false}
        };
        actions.append(payBtn);pay.append(actions);invoice.append(pay);
-       if(remaining===0&&allBatchesServed){
-         const closeBtn=document.createElement("button");closeBtn.className="gold";closeBtn.textContent="إغلاق الفاتورة";
-         closeBtn.onclick=async()=>{closeBtn.disabled=true;try{const {error}=await client.rpc("close_invoice",{p_order_id:o.id});if(error)throw error;message("appMsg","تم إغلاق الفاتورة بنجاح.");await loadOrders()}catch(err){message("appMsg",err.message||"تعذر إغلاق الفاتورة.");closeBtn.disabled=false}};
-         const closeActions=document.createElement("div");closeActions.className="actions";closeActions.append(closeBtn);invoice.append(closeActions);
-       }
+     }
+     if(o.invoice_status==="open"&&remaining===0&&allItemsServed&&(profile.role==="waiter"||profile.role==="manager")){
+       const closeBtn=document.createElement("button");closeBtn.className="gold";closeBtn.textContent="إغلاق الفاتورة";
+       closeBtn.onclick=async()=>{closeBtn.disabled=true;try{const {error}=await client.rpc("close_invoice",{p_order_id:o.id});if(error)throw error;message("appMsg","تم إغلاق الفاتورة بنجاح.");await loadOrders()}catch(err){message("appMsg",err.message||"تعذر إغلاق الفاتورة.");closeBtn.disabled=false}};
+       const closeActions=document.createElement("div");closeActions.className="actions";closeActions.append(closeBtn);invoice.append(closeActions);
+     }
      }else if(o.invoice_status==="open"&&remaining===0&&(profile.role==="waiter"||profile.role==="manager")){
        const paidTag=document.createElement("span");paidTag.className="tag";paidTag.textContent="تم أداء المبلغ كاملاً — أغلق الفاتورة لتأكيد إنهائها";invoice.append(paidTag);
      }else if(o.invoice_status==="closed"){
@@ -315,8 +326,8 @@ html[dir="rtl"] body{text-align:right}
      $("orders").append(card);
    });
  }
- async function transition(id,action,btn){
-   btn.disabled=true;try{const {error}=await client.rpc("transition_order_batch",{p_batch_id:id,p_action:action});if(error)throw error;await loadOrders()}catch(err){message("appMsg",err.message||"تعذر تحديث حالة الدفعة.");btn.disabled=false}
+ async function transitionItem(id,action,btn){
+   btn.disabled=true;try{const {error}=await client.rpc("transition_order_item",{p_item_id:id,p_action:action});if(error)throw error;await loadOrders()}catch(err){message("appMsg",err.message||"تعذر تحديث حالة الوجبة.");btn.disabled=false}
  }
  function subscribe(){
    if(channel)client.removeChannel(channel);

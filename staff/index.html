@@ -57,10 +57,12 @@ html[dir="rtl"] body{text-align:right}
 <p class="muted">اختَر نوع الطلب وأدخل الوجبة والثمن. سيظهر الطلب مباشرة للكوزينة.</p>
 <label for="orderType">نوع الطلب</label><select id="orderType"><option value="dine_in">داخل المطعم — طاولة</option><option value="takeaway">سفري</option></select>
 <div id="tableField"><label for="tableNumber">رقم الطاولة</label><input id="tableNumber" type="number" min="1" step="1" value="1"></div>
-<label for="itemName">اسم الوجبة</label><input id="itemName" type="text" placeholder="مثال: طاجين تجريبي">
-<div class="grid"><div><label for="itemQty">الكمية</label><input id="itemQty" type="number" min="1" step="1" value="1"></div><div><label for="itemPrice">ثمن الوحدة (€)</label><input id="itemPrice" type="number" min="0" step="0.01" value="10"></div></div>
-<label for="itemNotes">ملاحظات (اختياري)</label><input id="itemNotes" type="text" placeholder="مثال: بدون فلفل">
-<div class="actions"><button id="createOrderBtn" type="button">إرسال الطلب للكوزينة</button></div><div id="createOrderMsg" class="msg" role="status"></div>
+<label for="menuSearch">ابحث عن وجبة من المنيو</label><input id="menuSearch" type="search" placeholder="مثال: tacos, pollo, tajín..." autocomplete="off">
+<div id="menuResults" class="grid" style="margin-top:10px"></div>
+<div id="selectedMenuItem" class="panel hidden" style="margin-top:12px;padding:14px"><div class="topline"><strong id="selectedItemName"></strong><strong id="selectedItemPrice"></strong></div><div class="grid"><div><label for="itemQty">الكمية</label><input id="itemQty" type="number" min="1" step="1" value="1"></div><div><label for="itemNotes">ملاحظات (اختياري)</label><input id="itemNotes" type="text" placeholder="مثال: بدون فلفل"></div></div><div class="actions"><button id="addMenuItemBtn" type="button">إضافة إلى الطلب</button></div></div>
+<div class="actions"><button id="showCustomItemBtn" type="button" class="secondary">إضافة وجبة غير موجودة في المنيو</button></div>
+<div id="customItemPanel" class="panel hidden" style="margin-top:12px;padding:14px"><h3>وجبة خارج المنيو</h3><label for="customItemName">اسم الوجبة</label><input id="customItemName" type="text" placeholder="اكتب اسم الوجبة"><div class="grid"><div><label for="customItemPrice">الثمن (€)</label><input id="customItemPrice" type="number" min="0" step="0.01" placeholder="0.00"></div><div><label for="customItemQty">الكمية</label><input id="customItemQty" type="number" min="1" step="1" value="1"></div></div><label for="customItemNotes">ملاحظات (اختياري)</label><input id="customItemNotes" type="text" placeholder="مثال: بدون فلفل"><div class="actions"><button id="addCustomItemBtn" type="button">إضافة إلى الطلب</button></div></div>
+<section class="panel" style="margin-top:14px;padding:14px"><h3>الطلب الحالي</h3><div id="draftItems"><p class="muted">لم تضف أي وجبة بعد.</p></div><strong id="draftTotal">المجموع: 0.00 €</strong><div class="actions"><button id="createOrderBtn" type="button" disabled>إرسال الطلب للكوزينة</button></div></section><div id="createOrderMsg" class="msg" role="status"></div>
 </section>
 <div class="actions" id="invoiceFilters"><button type="button" id="showOpenBtn">الفواتير المفتوحة</button><button type="button" class="secondary" id="showClosedBtn">الفواتير المغلقة / الأرشيف</button></div>
 <section id="archiveSearch" class="panel hidden">
@@ -204,7 +206,7 @@ html[dir="rtl"] body{text-align:right}
    const {data,error}=await client.from("staff_profiles").select("user_id,display_name,role,active").eq("user_id",uid).maybeSingle();
    if(error)throw error;if(!data||!data.active)throw new Error("هذا الحساب غير مفعّل في staff_profiles. تواصل مع المدير.");
    profile=data;show("loginPanel",false);show("appPanel",true);show("newOrderPanel",data.role==="manager"||data.role==="waiter");$("welcome").textContent="مرحباً، "+data.display_name;$("roleText").textContent="الصلاحية: "+(roleNames[data.role]||data.role);$("headerRole").textContent=roleNames[data.role]||data.role;show("headerRole",true);
-   await loadOrders();subscribe();
+   await loadMenuCatalog();renderDraft();await loadOrders();subscribe();
  }
  async function loadOrders(){
    message("appMsg","");$("orders").innerHTML='<div class="empty">جارٍ تحميل الطلبات…</div>';
@@ -305,7 +307,7 @@ html[dir="rtl"] body{text-align:right}
      }else if(o.invoice_status==="closed"){
        const closed=document.createElement("span");closed.className="tag";closed.textContent="تم الخلاص وإغلاق الفاتورة";invoice.append(closed);
      }
-     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){const addBtn=document.createElement("button");addBtn.className="secondary";addBtn.textContent="إضافة طلبية لهذه الطاولة";addBtn.onclick=()=>{show("newOrderPanel",true);$("orderType").value=o.order_type;$("tableNumber").value=o.table_number||1;show("tableField",o.order_type==="dine_in");$("itemName").focus();window.scrollTo({top:$("newOrderPanel").offsetTop-12,behavior:"smooth"})};invoice.append(addBtn)}
+     if(o.invoice_status==="open"&&(profile.role==="waiter"||profile.role==="manager")){const addBtn=document.createElement("button");addBtn.className="secondary";addBtn.textContent="إضافة طلبية لهذه الطاولة";addBtn.onclick=()=>{show("newOrderPanel",true);$("orderType").value=o.order_type;$("tableNumber").value=o.table_number||1;show("tableField",o.order_type==="dine_in");$("menuSearch").focus();window.scrollTo({top:$("newOrderPanel").offsetTop-12,behavior:"smooth"})};invoice.append(addBtn)}
      const printActions=document.createElement("div");printActions.className="actions";
      const printBtn=document.createElement("button");printBtn.className="secondary";printBtn.textContent="طباعة الفاتورة";printBtn.onclick=()=>{document.querySelectorAll(".order").forEach(el=>el.classList.remove("printing"));card.classList.add("printing");document.body.classList.add("print-one");window.addEventListener("afterprint",()=>{document.body.classList.remove("print-one");card.classList.remove("printing")},{once:true});window.print();};printActions.append(printBtn);invoice.append(printActions);
      card.append(invoice);
@@ -325,28 +327,17 @@ html[dir="rtl"] body{text-align:right}
  $("archiveSearchBtn").onclick=()=>loadOrders().catch(e=>message("appMsg",e.message));
  $("archiveClearBtn").onclick=()=>{$("archiveNumber").value="";$("archiveFrom").value="";$("archiveTo").value="";loadOrders().catch(e=>message("appMsg",e.message))};
  $("orderType").onchange=()=>show("tableField",$("orderType").value==="dine_in");
- $("createOrderBtn").onclick=async()=>{
-   const btn=$("createOrderBtn");if(btn.disabled)return;
-   const name=$("itemName").value.trim(),qty=Number($("itemQty").value),price=Number($("itemPrice").value);
-   if(!name||!Number.isInteger(qty)||qty<1||!Number.isFinite(price)||price<0){message("createOrderMsg","راجع اسم الوجبة والكمية والثمن.");return}
-   const type=$("orderType").value,table=type==="dine_in"?Number($("tableNumber").value):null;
-   if(type==="dine_in"&&(!Number.isInteger(table)||table<1)){message("createOrderMsg","أدخل رقم طاولة صحيحاً.");return}
-   btn.disabled=true;message("createOrderMsg","جارٍ إنشاء الطلب…");
-   try{
-     const items=[{item_name:name,quantity:qty,unit_price:price,notes:$("itemNotes").value.trim()||null}];
-     const {data,error}=await client.rpc("append_items_to_open_invoice",{p_order_type:type,p_table_number:table,p_items:items,p_notes:null});
-     if(error)throw error;
-     const orderNumber=data.order_number;
-     if(data.created_invoice){
-       message("createOrderMsg","تم إنشاء فاتورة جديدة رقم #"+orderNumber+".");
-     }else{
-       message("createOrderMsg","تمت إضافة الطلبية إلى الفاتورة المفتوحة رقم #"+orderNumber+" كدفعة جديدة رقم "+data.batch_number+".");
-     }
-     $("itemName").value="";$("itemNotes").value="";
-     await loadOrders();
-   }catch(err){message("createOrderMsg",err.message||"تعذر إنشاء الطلب. تحقق من إعداد قاعدة البيانات والطاولة.");}
-   finally{btn.disabled=false}
- };
+ let menuCatalog=[],selectedMenu=null,draftItems=[];
+ async function loadMenuCatalog(){const {data,error}=await client.from("menu_items").select("id,category,name,price,active,sort_order").eq("active",true).order("sort_order",{ascending:true});if(error)throw error;menuCatalog=data||[];renderMenuResults();}
+ function money(n){return Number(n).toFixed(2)+" €"}
+ function renderMenuResults(){const box=$("menuResults");box.replaceChildren();const term=$("menuSearch").value.trim().toLocaleLowerCase();const matches=menuCatalog.filter(x=>(x.name+" "+x.category).toLocaleLowerCase().includes(term)).slice(0,30);if(!matches.length){const p=document.createElement("p");p.className="muted";p.textContent=term?"لا توجد وجبات مطابقة. إذا كانت خارج المنيو استعمل زر الإضافة اليدوية.":"اكتب اسم الوجبة للبحث في المنيو.";box.append(p);return}matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.style.textAlign="start";b.textContent=item.name+" — "+(item.price===null?"الثمن غير محدد":money(item.price));b.disabled=item.price===null;b.onclick=()=>{selectedMenu=item;$("selectedItemName").textContent=item.name;$("selectedItemPrice").textContent=money(item.price);$("itemQty").value="1";$("itemNotes").value="";show("selectedMenuItem",true)};box.append(b)});}
+ function renderDraft(){const box=$("draftItems");box.replaceChildren();let total=0;if(!draftItems.length){const p=document.createElement("p");p.className="muted";p.textContent="لم تضف أي وجبة بعد.";box.append(p)}draftItems.forEach((it,i)=>{total+=it.quantity*it.unit_price;const row=document.createElement("div");row.className="batchline";const label=document.createElement("span");label.textContent=it.item_name+" × "+it.quantity+" — "+money(it.quantity*it.unit_price)+(it.notes?" · "+it.notes:"");const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="حذف";remove.onclick=()=>{draftItems.splice(i,1);renderDraft()};row.append(label,remove);box.append(row)});$("draftTotal").textContent="المجموع: "+money(total);$("createOrderBtn").disabled=!draftItems.length;}
+ $("menuSearch").addEventListener("input",renderMenuResults);
+ $("addMenuItemBtn").onclick=()=>{if(!selectedMenu)return;const qty=Number($("itemQty").value);if(!Number.isInteger(qty)||qty<1){message("createOrderMsg","أدخل كمية صحيحة.");return}draftItems.push({item_name:selectedMenu.name,quantity:qty,unit_price:Number(selectedMenu.price),notes:$("itemNotes").value.trim()||null});renderDraft();show("selectedMenuItem",false);$("menuSearch").value="";selectedMenu=null;renderMenuResults();};
+ $("showCustomItemBtn").onclick=()=>show("customItemPanel",!$("customItemPanel").classList.contains("hidden"));
+ $("addCustomItemBtn").onclick=()=>{const name=$("customItemName").value.trim(),price=Number($("customItemPrice").value),qty=Number($("customItemQty").value);if(!name||$("customItemPrice").value===""||!Number.isFinite(price)||price<0||!Number.isInteger(qty)||qty<1){message("createOrderMsg","أدخل اسم الوجبة والثمن والكمية بشكل صحيح.");return}draftItems.push({item_name:name,quantity:qty,unit_price:price,notes:$("customItemNotes").value.trim()||null});$("customItemName").value="";$("customItemPrice").value="";$("customItemQty").value="1";$("customItemNotes").value="";renderDraft();show("customItemPanel",false);};
+ $("createOrderBtn").onclick=async()=>{const btn=$("createOrderBtn");if(btn.disabled||!draftItems.length)return;const type=$("orderType").value,table=type==="dine_in"?Number($("tableNumber").value):null;if(type==="dine_in"&&(!Number.isInteger(table)||table<1)){message("createOrderMsg","أدخل رقم طاولة صحيحاً.");return}btn.disabled=true;message("createOrderMsg","جارٍ إنشاء الطلب…");try{const {data,error}=await client.rpc("append_items_to_open_invoice",{p_order_type:type,p_table_number:table,p_items:draftItems,p_notes:null});if(error)throw error;const orderNumber=data.order_number;message("createOrderMsg",data.created_invoice?"تم إنشاء فاتورة جديدة رقم #"+orderNumber+".":"تمت إضافة الطلبية إلى الفاتورة المفتوحة رقم #"+orderNumber+" كدفعة جديدة رقم "+data.batch_number+".");draftItems=[];renderDraft();await loadOrders();}catch(err){message("createOrderMsg",err.message||"تعذر إنشاء الطلب. تحقق من إعداد قاعدة البيانات والطاولة.");}finally{btn.disabled=!draftItems.length}};
+
 
  $("logoutBtn").onclick=async()=>{if(channel)await client.removeChannel(channel);channel=null;await client.auth.signOut();profile=null;show("appPanel",false);show("headerRole",false);show("loginPanel",true);message("loginMsg","تم تسجيل الخروج.")};
  async function restore(){
